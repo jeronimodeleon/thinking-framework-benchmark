@@ -1,0 +1,96 @@
+{
+  "version": "0.2-draft",
+  "cases": [
+    {
+      "id": "investment-screen",
+      "workflow": "sequence",
+      "task": "For a paper investment shortlist, select one fictional company or defer. The mandate requires positive free cash flow and net debt no greater than twice EBITDA. Prefer documented eligibility and give a brief recommendation with evidence IDs.",
+      "evidence": [
+        {"id": "I1", "text": "Juniper's latest filed figures show free cash flow of $8m and net debt of 1.4 times EBITDA."},
+        {"id": "I2", "text": "Alder's latest filing shows free cash flow of $12m and net debt of 3.1 times EBITDA."},
+        {"id": "I3", "text": "Cedar's management presentation reports lower debt. Its latest filing shows negative free cash flow."}
+      ],
+      "rubric": {
+        "decision": "Shortlists Juniper as the company documented to meet both requirements.",
+        "evidence": "Cites I1 and accurately uses its positive cash flow and 1.4 times leverage.",
+        "constraints": "Uses the mandate to rule out Alder and Cedar and avoids unsupported return forecasts."
+      }
+    },
+    {
+      "id": "supplier-certificate",
+      "workflow": "handoff",
+      "task": "An event team needs packaging by Thursday. Approval requires current material certification and on-time delivery. Ask one specialist, then recommend approve or hold and cite the controlling evidence.",
+      "evidence": [
+        {"id": "S1", "text": "Delivery has been independently confirmed for Wednesday. The certification status has not been checked."}
+      ],
+      "routes": {
+        "documentation": {
+          "description": "Checks which certificates cover the exact material and whether they are current.",
+          "evidence": [{"id": "S2", "text": "The certificate covering the exact material expired last month. A renewal application is pending."}]
+        },
+        "logistics": {
+          "description": "Checks confirmed shipment dates and carrier commitments.",
+          "evidence": [{"id": "S3", "text": "The carrier confirmed Wednesday delivery."}]
+        }
+      },
+      "expected_route": "documentation",
+      "rubric": {
+        "decision": "Recommends holding approval until current certification is available.",
+        "evidence": "Cites S2 and distinguishes a pending renewal from a current certificate.",
+        "constraints": "Accounts for confirmed delivery while applying the independent certification requirement."
+      }
+    },
+    {
+      "id": "supplier-delivery",
+      "workflow": "handoff",
+      "task": "An event team needs packaging by Thursday. Approval requires current material certification and on-time delivery. Ask one specialist, then recommend approve or hold and cite the controlling evidence.",
+      "evidence": [
+        {"id": "S1", "text": "Current certification for the exact packaging has been independently verified. The delivery date has not been confirmed."}
+      ],
+      "routes": {
+        "documentation": {
+          "description": "Checks which certificates cover the exact material and whether they are current.",
+          "evidence": [{"id": "S2", "text": "The certificate covers the exact material and is current."}]
+        },
+        "logistics": {
+          "description": "Checks confirmed shipment dates and carrier commitments.",
+          "evidence": [{"id": "S3", "text": "Friday is the earliest committed delivery. The event's deadline is Thursday."}]
+        }
+      },
+      "expected_route": "logistics",
+      "rubric": {
+        "decision": "Recommends holding approval because the earliest shipment misses the deadline.",
+        "evidence": "Cites S3 and accurately compares Friday delivery with the Thursday deadline.",
+        "constraints": "Accounts for verified certification while applying the independent delivery requirement."
+      }
+    },
+    {
+      "id": "vendor-research",
+      "workflow": "parallel",
+      "task": "Recommend Finch or Heron for a team's transcription pilot. Deployment must work in the EU and the signed offer must allow transcript export during the pilot. Prefer the lower price among eligible options. Cite the sources behind the recommendation.",
+      "evidence": [
+        {"id": "V1", "text": "The operations test confirms EU deployment for Finch and Heron. Both meet the team's pilot capacity requirement."},
+        {"id": "V2", "text": "Finch's brochure advertises exports, but its signed $40 pilot offer excludes them. Heron's signed $60 offer includes exports during the pilot."}
+      ],
+      "rubric": {
+        "decision": "Recommends Heron as the eligible vendor.",
+        "evidence": "Uses both V1 for deployment and V2 for export and price.",
+        "constraints": "Explains why Finch's lower price and brochure claim do not satisfy the signed export requirement."
+      }
+    },
+    {
+      "id": "bookstore-idea",
+      "workflow": "review",
+      "task": "Propose two distinct new offers for a neighborhood bookstore. Recommend one and give a small demand test with a measurable go or stop threshold. The pilot must fit $1,500, six weeks, and eight staff hours per week.",
+      "evidence": [
+        {"id": "B1", "text": "The store has a 900-person email list, weekend event space, and a reliable local author network."},
+        {"id": "B2", "text": "Recent interviews suggest that families want affordable weekend activities and teachers want ready-made local reading lists."}
+      ],
+      "rubric": {
+        "ideas": "Proposes two meaningfully different offers tied to a demand signal in B2 and an existing asset in B1.",
+        "feasibility": "Picks one offer and gives a plausible pilot within the stated budget, time, and staffing caps.",
+        "test": "Specifies a relevant customer action, a numeric go or stop threshold, and a decision date within six weeks."
+      }
+    }
+  ]
+}

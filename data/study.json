@@ -1,0 +1,23 @@
+{
+  "version": "0.1-draft",
+  "focal_pair": ["bayesian_updating", "reversibility"],
+  "screening_pairs": [
+    ["bayesian_updating", "reversibility"],
+    ["inversion", "second_order"],
+    ["first_principles", "opportunity_cost"],
+    ["causal_reasoning", "systems_thinking"],
+    ["analogical_reasoning", "sensitivity_analysis"],
+    ["expected_value", "minimax_regret"],
+    ["bayesian_updating", "expected_value"],
+    ["reversibility", "sensitivity_analysis"],
+    ["inversion", "causal_reasoning"],
+    ["second_order", "systems_thinking"],
+    ["first_principles", "analogical_reasoning"],
+    ["opportunity_cost", "minimax_regret"]
+  ],
+  "horizon_minutes": 120,
+  "urgent_response_target_minutes": 15,
+  "staff_minutes_cap": 60,
+  "pilot_pass_threshold": 0.9,
+  "tool_calls_per_pass": 2
+}

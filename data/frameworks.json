@@ -1,0 +1,83 @@
+{
+  "version": "0.1-draft",
+  "cards": {
+    "generic": {
+      "title": "General decision guidance",
+      "when": "Use when you need to decide what to do given a goal and a set of facts.",
+      "method": "Clarify the goal. Identify the relevant facts and constraints. Consider plausible actions, choose one that fits the situation, and explain briefly how it serves the goal.",
+      "limit": "Match the effort spent on review to the importance of the decision."
+    },
+    "first_principles": {
+      "title": "First-principles thinking",
+      "when": "Use when inherited procedures or assumptions might hide the actual constraints on a decision.",
+      "method": "List established facts, requirements, and available resources. Mark assumptions separately. Rebuild the feasible options from those facts, and check which constraint matters for the proposed action.",
+      "limit": "Use established knowledge where it is reliable and check unresolved assumptions."
+    },
+    "inversion": {
+      "title": "Inversion",
+      "when": "Use when a plausible plan could fail because a dependency or failure mode has been overlooked.",
+      "method": "Define a concrete bad outcome. Work backward to conditions that could cause it. Check the most consequential plausible condition, then adapt the plan or prepare a fallback.",
+      "limit": "Account for the time and cost of checking a possible failure."
+    },
+    "second_order": {
+      "title": "Second-order thinking",
+      "when": "Use when an action could shift a cost or benefit across people, resources, or time.",
+      "method": "Identify the immediate effect. Follow its most plausible downstream effect through a shared resource, response, or delay. Compare actions over the relevant horizon.",
+      "limit": "Distinguish credible consequences from speculation and focus on effects large enough to change the choice."
+    },
+    "bayesian_updating": {
+      "title": "Bayesian updating",
+      "when": "Use when competing explanations imply different actions and available evidence could distinguish them.",
+      "method": "State the plausible explanations and initial confidence. Ask which explanation makes each observation more likely. Give more weight to reliable evidence that distinguishes them, update confidence, and revisit the choice.",
+      "limit": "Use qualitative confidence when reliable probabilities are unavailable."
+    },
+    "reversibility": {
+      "title": "Reversibility",
+      "when": "Use when an uncertain decision carries consequences that differ in how costly they are to undo.",
+      "method": "Compare how much each action changes and which effects can be reversed. Consider a small trial or temporary intervention, define a sign to expand or stop, and account for delay.",
+      "limit": "Act directly when delay costs more than an informative trial would save."
+    },
+    "opportunity_cost": {
+      "title": "Opportunity cost",
+      "when": "Use when an action consumes time, capacity, money, or attention that could serve another goal.",
+      "method": "Identify the scarce resource and the best feasible alternative use. Compare each action's benefit with the value foregone by using the resource now, including the cost of waiting.",
+      "limit": "Base the comparison on alternatives that are genuinely available."
+    },
+    "expected_value": {
+      "title": "Expected-value reasoning",
+      "when": "Use when available actions have different consequences across several plausible states of the world.",
+      "method": "List the outcomes for relevant actions and states. Compare probability-weighted benefits and costs where estimates are available. Check whether changing an uncertain estimate would change the preferred action.",
+      "limit": "Apply hard constraints before comparing uncertain benefits."
+    },
+    "sensitivity_analysis": {
+      "title": "Sensitivity analysis",
+      "when": "Use when a choice depends on approximate data, an assumption, or an uncertain threshold.",
+      "method": "Identify the input most likely to change the decision. Vary it over a plausible range. Locate where the preferred action changes and judge whether resolving that uncertainty is worth the effort.",
+      "limit": "Use ranges grounded in the case and available evidence."
+    },
+    "causal_reasoning": {
+      "title": "Causal reasoning",
+      "when": "Use when several mechanisms could account for a pattern and each suggests a different intervention.",
+      "method": "Map the likely causes and the mechanisms connecting them to the outcome. Identify an observation or test that separates at least two explanations. Choose an action aimed at a supported mechanism.",
+      "limit": "Treat timing and correlation as evidence with limited force."
+    },
+    "analogical_reasoning": {
+      "title": "Analogical reasoning",
+      "when": "Use when a similar problem may suggest an option or a useful check for a new case.",
+      "method": "Find a relevant comparison and map the relationships that matter. Identify where the analogy breaks, then adapt its useful part and check it against the current facts and constraints.",
+      "limit": "Require a shared mechanism that can support the proposed inference."
+    },
+    "systems_thinking": {
+      "title": "Systems thinking",
+      "when": "Use when connected resources, feedback loops, or delays could make a local improvement misleading.",
+      "method": "Map the main flows, constraints, and feedback. Identify which change might alter the whole system's performance. Check what it shifts elsewhere and how quickly the effect appears.",
+      "limit": "Keep the scope tied to the decision and the relevant time horizon."
+    },
+    "minimax_regret": {
+      "title": "Minimax regret",
+      "when": "Use when several plausible states matter and there is little basis for assigning their probabilities.",
+      "method": "For each state, identify the best feasible action. Estimate how far each alternative would fall short in that state. Compare the largest shortfall for each action and choose the smallest.",
+      "limit": "Use plausible states and check hard constraints separately."
+    }
+  }
+}

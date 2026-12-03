@@ -1,0 +1,69 @@
+"""Minimal structured-output clients for the repo's model and judge calls."""
+
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+class ModelOutputError(ValueError):
+    """A completed model call did not provide the requested object."""
+
+
+def object_schema(properties):
+    return {"type": "object", "properties": properties, "required": list(properties),
+            "additionalProperties": False}
+
+
+def make_client(spec, max_tokens=1200):
+    provider, separator, model = spec.partition(":")
+    if not separator or provider not in {"openai", "anthropic"} or not model.strip():
+        raise ValueError("Specify a model as openai:MODEL_ID or anthropic:MODEL_ID.")
+
+    variable = "OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY"
+    key = os.environ.get(variable)
+    if not key:
+        raise ValueError(f"Set {variable} for {provider} model calls.")
+
+    def complete(payload, properties):
+        schema = object_schema(properties)
+        content = json.dumps(payload, ensure_ascii=False)
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if provider == "openai":
+            url = "https://api.openai.com/v1/responses"
+            body = {
+                "model": model, "input": content, "max_output_tokens": max_tokens, "store": False,
+                "text": {"format": {"type": "json_schema", "name": "benchmark_reply",
+                                    "schema": schema, "strict": True}},
+            }
+        else:
+            url = "https://api.anthropic.com/v1/messages"
+            headers["anthropic-version"] = "2026-10-21"
+            body = {
+                "model": model, "messages": [{"role": "user", "content": content}],
+                "max_tokens": max_tokens,
+                "output_config": {"format": {"type": "json_schema", "schema": schema}},
+            }
+        request = Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+        try:
+            with urlopen(request, timeout=90) as response:
+                result = json.load(response)
+        except HTTPError as error:
+            raise RuntimeError(f"{provider} returned HTTP {error.code} for {model}.") from error
+        except (URLError, TimeoutError) as error:
+            raise RuntimeError(f"{provider} request failed for {model}.") from error
+
+        if provider == "openai":
+            parts = [part for item in result.get("output", []) if item.get("type") == "message"
+                     for part in item.get("content", []) if part.get("type") == "output_text"]
+        else:
+            parts = [part for part in result.get("content", []) if part.get("type") == "text"]
+        try:
+            reply = json.loads("".join(part.get("text", "") for part in parts))
+        except ValueError as error:
+            raise ModelOutputError(f"{provider} did not return complete JSON for {model}.") from error
+        if not isinstance(reply, dict):
+            raise ModelOutputError("The model must return a JSON object.")
+        return reply
+
+    return complete

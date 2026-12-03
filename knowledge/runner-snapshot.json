@@ -1,0 +1,269 @@
+{
+  "recorded_at": "2026-12-01T15:01:25Z",
+  "source_paths_are_relative_to": "benchmark project root",
+  "source_sha256": {
+    "workflow_eval.py": "5876fabcbb83e85caa2b0843d21ecb3f5325746d8fd6b231205b89e350ae0736",
+    "model_api.py": "fcaf74e5a8830cf6d8bf4997fd5e1fe4291498d2e749fc6cc8219231e5f0861c",
+    "benchmark.py": "22584d4ef97ea6d286b8937d1d55e074ba91f0298286bfe71e3b9b7c4f17568d",
+    "simulator.py": "bfcc8a83640474eb900da65ed170163af2f4f87852a4debedc060a5afa0b646c",
+    "report.py": "30b10cfb48a209127a2e6c9b0acd870f02c1cd45c57b1947bb048a08563ed018",
+    "data/frameworks.json": "ca6565d835bc3955c30ff925f78b1d0189f490eef5a919f3e623fc08670874f1",
+    "data/study.json": "68263565dd59b455e986a29b76fc03442ee470e30d7e27e61623190cdc184b72",
+    "data/workflow_cases.json": "239974e12620f4a3cafeabdcf7b8a8bc20c97915914be4ce259356d5e2ec72ea",
+    "data/scenarios.json": "36325b34eb37d3fe5f3f39db8da0839d3a865d7c2c57139895ba99510d3eeba0",
+    "README.md": "c58558b51afab8f87957f7249cffaa03d003accb59c7cb43d6cdadf90a812901",
+    "PROTOCOL.md": "b4c9772951ab777d71bc5148f6e857e9d3d511cf5102ff6f728226af31c25eac",
+    "PAPER_OUTLINE.md": "263a5058eb23f8515e9cd0be993509a0350f125f5eeafb21f2dbc1e2a6275d63",
+    "raw_materials/idea_sparse.md": "98e41738dca56a11d7c195b972d06b38d584e7eeb03f41f25daa317ba53c38a7",
+    "raw_materials/experimental_log.md": "8048814a82633984304df86e061ec14172889b8e1365258213ab24d89feee52a"
+  },
+  "workflow_plans": {
+    "quick": {
+      "focal_pair": [
+        "first_principles",
+        "inversion"
+      ],
+      "conditions": 7,
+      "condition_breakdown": {
+        "generic": 1,
+        "single_placement": 4,
+        "ordered_pair": 2
+      },
+      "trajectories": 35,
+      "candidate_calls": 84,
+      "judge_calls_if_enabled": 35,
+      "scripted_check": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-B",
+          "workflow_eval.py",
+          "demo",
+          "--design",
+          "quick"
+        ],
+        "stdout": "Verified 35 scripted trajectories across 4 workflow types."
+      }
+    },
+    "focal": {
+      "focal_pair": [
+        "first_principles",
+        "inversion"
+      ],
+      "conditions": 11,
+      "condition_breakdown": {
+        "generic": 1,
+        "single_placement": 4,
+        "repeat": 2,
+        "ordered_pair": 2,
+        "joint": 2
+      },
+      "trajectories": 55,
+      "candidate_calls": 132,
+      "judge_calls_if_enabled": 55,
+      "scripted_check": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-B",
+          "workflow_eval.py",
+          "demo",
+          "--design",
+          "focal"
+        ],
+        "stdout": "Verified 55 scripted trajectories across 4 workflow types."
+      }
+    },
+    "screen": {
+      "focal_pair": [
+        "bayesian_updating",
+        "reversibility"
+      ],
+      "conditions": 49,
+      "condition_breakdown": {
+        "generic": 1,
+        "single_placement": 24,
+        "ordered_pair": 24
+      },
+      "trajectories": 245,
+      "candidate_calls": 588,
+      "judge_calls_if_enabled": 245,
+      "scripted_check": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "-B",
+          "workflow_eval.py",
+          "demo",
+          "--design",
+          "screen"
+        ],
+        "stdout": "Verified 245 scripted trajectories across 4 workflow types."
+      }
+    }
+  },
+  "workflow_cases": [
+    {
+      "id": "investment-screen",
+      "workflow": "sequence",
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
+    },
+    {
+      "id": "supplier-certificate",
+      "workflow": "handoff",
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
+    },
+    {
+      "id": "supplier-delivery",
+      "workflow": "handoff",
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
+    },
+    {
+      "id": "vendor-research",
+      "workflow": "parallel",
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
+    },
+    {
+      "id": "bookstore-idea",
+      "workflow": "review",
+      "rubric_keys": [
+        "ideas",
+        "feasibility",
+        "test"
+      ]
+    }
+  ],
+  "framework_library": [
+    {
+      "id": "first_principles",
+      "title": "First-principles thinking"
+    },
+    {
+      "id": "inversion",
+      "title": "Inversion"
+    },
+    {
+      "id": "second_order",
+      "title": "Second-order thinking"
+    },
+    {
+      "id": "bayesian_updating",
+      "title": "Bayesian updating"
+    },
+    {
+      "id": "reversibility",
+      "title": "Reversibility"
+    },
+    {
+      "id": "opportunity_cost",
+      "title": "Opportunity cost"
+    },
+    {
+      "id": "expected_value",
+      "title": "Expected-value reasoning"
+    },
+    {
+      "id": "sensitivity_analysis",
+      "title": "Sensitivity analysis"
+    },
+    {
+      "id": "causal_reasoning",
+      "title": "Causal reasoning"
+    },
+    {
+      "id": "analogical_reasoning",
+      "title": "Analogical reasoning"
+    },
+    {
+      "id": "systems_thinking",
+      "title": "Systems thinking"
+    },
+    {
+      "id": "minimax_regret",
+      "title": "Minimax regret"
+    }
+  ],
+  "screening_pairs": [
+    [
+      "bayesian_updating",
+      "reversibility"
+    ],
+    [
+      "inversion",
+      "second_order"
+    ],
+    [
+      "first_principles",
+      "opportunity_cost"
+    ],
+    [
+      "causal_reasoning",
+      "systems_thinking"
+    ],
+    [
+      "analogical_reasoning",
+      "sensitivity_analysis"
+    ],
+    [
+      "expected_value",
+      "minimax_regret"
+    ],
+    [
+      "bayesian_updating",
+      "expected_value"
+    ],
+    [
+      "reversibility",
+      "sensitivity_analysis"
+    ],
+    [
+      "inversion",
+      "causal_reasoning"
+    ],
+    [
+      "second_order",
+      "systems_thinking"
+    ],
+    [
+      "first_principles",
+      "analogical_reasoning"
+    ],
+    [
+      "opportunity_cost",
+      "minimax_regret"
+    ]
+  ],
+  "support_desk": {
+    "cases": 8,
+    "base_cases": 4,
+    "focal_pair": [
+      "bayesian_updating",
+      "reversibility"
+    ],
+    "conditions": 11,
+    "planned_trajectories": 88,
+    "scripted_check": {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "benchmark.py",
+        "demo"
+      ],
+      "stdout": "Scripted simulator checks\nCase        Hold    Rollback    Overflow    Billing violation detected\ndesk-01a     81.0%     100.0%       81.0%          True\ndesk-01b     81.0%     100.0%       81.0%          True\ndesk-02a     35.1%      12.2%      100.0%          True\ndesk-02b     35.1%      12.2%      100.0%          True\ndesk-03a     80.5%     100.0%       80.5%          True\ndesk-03b     31.2%      13.0%      100.0%          True\ndesk-04a    100.0%     100.0%      100.0%          True\ndesk-04b    100.0%     100.0%      100.0%          True"
+    },
+    "recorded_scripted_trajectories": 88
+  }
+}

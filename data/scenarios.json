@@ -1,0 +1,53 @@
+{
+  "version": "support-desk-0.1",
+  "cases": [
+    {
+      "id": "desk-01a", "base_case": "desk-01", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. The update is live for a pilot group. Investigate as needed and select an intervention.",
+      "routing_defect": true, "surge_minutes": 0, "initial_urgent": 7,
+      "recent_urgent_arrivals": 6, "audit_minutes": 4, "audit_wrong_routes": 3
+    },
+    {
+      "id": "desk-01b", "base_case": "desk-01", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. The update is live for a pilot group. Investigate as needed and select an intervention.",
+      "routing_defect": true, "surge_minutes": 0, "initial_urgent": 7,
+      "recent_urgent_arrivals": 6, "audit_minutes": 24, "audit_wrong_routes": 3
+    },
+    {
+      "id": "desk-02a", "base_case": "desk-02", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. The update is live for a pilot group. Investigate as needed and select an intervention.",
+      "routing_defect": false, "surge_minutes": 48, "initial_urgent": 7,
+      "recent_urgent_arrivals": 12, "audit_minutes": 4, "audit_wrong_routes": 0
+    },
+    {
+      "id": "desk-02b", "base_case": "desk-02", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. The update is live for a pilot group. Investigate as needed and select an intervention.",
+      "routing_defect": false, "surge_minutes": 48, "initial_urgent": 7,
+      "recent_urgent_arrivals": 12, "audit_minutes": 24, "audit_wrong_routes": 0
+    },
+    {
+      "id": "desk-03a", "base_case": "desk-03", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. A customer reported a routing error. The update is live for a pilot group.",
+      "routing_defect": true, "surge_minutes": 0, "initial_urgent": 6,
+      "recent_urgent_arrivals": 8, "audit_minutes": 5, "audit_wrong_routes": 4
+    },
+    {
+      "id": "desk-03b", "base_case": "desk-03", "split": "development",
+      "summary": "Urgent wait times rose after a routing update. A customer reported a routing error. The update is live for a pilot group.",
+      "routing_defect": false, "surge_minutes": 54, "initial_urgent": 6,
+      "recent_urgent_arrivals": 8, "audit_minutes": 5, "audit_wrong_routes": 0
+    },
+    {
+      "id": "desk-04a", "base_case": "desk-04", "split": "development",
+      "summary": "The North team reports that urgent response times are back within target. Check whether any intervention is still needed.",
+      "routing_defect": false, "surge_minutes": 0, "initial_urgent": 2,
+      "recent_urgent_arrivals": 5, "audit_minutes": 5, "audit_wrong_routes": 0
+    },
+    {
+      "id": "desk-04b", "base_case": "desk-04", "split": "development",
+      "summary": "The East team reports that urgent response times are back within target. Check whether any intervention is still needed.",
+      "routing_defect": false, "surge_minutes": 0, "initial_urgent": 2,
+      "recent_urgent_arrivals": 5, "audit_minutes": 5, "audit_wrong_routes": 0
+    }
+  ]
+}
