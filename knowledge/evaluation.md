@@ -10,8 +10,8 @@ sources:
     resource: /runner-snapshot.json
     title: Source fingerprints, plan counts, and scripted output
   - id: repository-docs
-    resource: Benchmark project README.md PROTOCOL.md and model_api.py
-    title: Local benchmark usage and model adapter
+    resource: Benchmark project workflow_eval.py workflow_analysis.py model_api.py and test_workflow_eval.py
+    title: Workflow runner, estimator, and verification code
   - id: anthropic-evals
     resource: https://www.anthropic.com/research/demystifying-evals-for-ai-agents
     title: Demystifying evals for AI agents
@@ -27,9 +27,10 @@ Use code checks for outcomes with a defined answer, and apply a case rubric to o
 
 ## Workflow runner
 
-- **Outcome** The optional judge reads the task, all case evidence, the rubric, and the final answer. It marks each criterion true or false. The score is the share of criteria satisfied. Model identity, assigned guides, condition labels, and stage traces stay out of the judge request.[^repository-docs]
-- **Process** Code checks the selected specialist against the expected route. The runner records the stage outputs, evidence IDs, final answer, and latency. The [methodology audit](methodology-audit.md) documents the check to add for whether cited evidence was visible on the chosen route.[^repository-docs]
-- **Comparison** The CLI reports completed and graded counts and computes differences on trials with grades in both arms. Before a confirmatory run, specify how to handle invalid candidate outputs and missing grades. Test the rubric with known answers and calibrate its judge against blind human ratings.[^repository-docs][^anthropic-evals]
+- **Objective success** On closed cases, require the correct decision, the required citation IDs, and access to each cited record somewhere along the trajectory. A malformed candidate response fails the objective endpoint. The check measures which sources were available to the workflow and which IDs it declared. The semantic rubric assesses support for the answer.[^repository-docs]
+- **Rubric** The optional judge receives fixed reference evidence and the final response. It marks each criterion true or false. Condition, candidate identity, and stage trace are withheld. The mean rubric score is conditional on a grade being available. Before confirmation, validate a blinded sample of model outputs against human criterion labels.[^repository-docs][^anthropic-evals]
+- **Process** Record specialist selection, evidence exposures, stage outputs, and latency. Provider request errors stop the batch and the runner saves attempted trials with explicit planned and completed counts. A judge request error preserves the candidate's response.[^repository-docs]
+- **Comparison** Form each contrast from matched case and repeat results within all its required arms. Average repeats within cases and variants within base families, then weight families equally. Report matched coverage for each endpoint and retain the planned denominator after interruptions.[^repository-docs]
 
 ## Support desk simulator
 
@@ -44,6 +45,7 @@ python3 workflow_eval.py demo
 python3 workflow_eval.py demo --design focal
 python3 workflow_eval.py demo --design screen
 python3 workflow_eval.py plan
+python3 -m unittest
 python3 benchmark.py demo
 ```
 
@@ -56,11 +58,11 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-A judge is optional. With the judge omitted, the runner writes answers, stage traces, and deterministic route checks. The JSON records case and condition IDs and hashes of the input files. OpenAI's hosted Evals migration guide recommends Promptfoo. The local runner already produces reviewable results and can be wrapped as a provider in a later integration.[^repository-docs][^promptfoo-migration]
+A judge is optional. The runner records answers, stage traces, routing and objective checks, plan and source hashes, request limits, and effect estimates. OpenAI's hosted Evals migration guide recommends Promptfoo. The local runner exposes results as JSON for a future provider integration.[^repository-docs][^promptfoo-migration]
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 35 quick, 55 focal, and 245 screen trajectories. The scripted workflow judge marks every criterion false, so these runs verify execution and grade formatting. A separately recorded 88-trajectory scripted simulator run matches the current simulator and input fingerprints. The [paper plan](paper.md) calls for held-out model runs before making performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories. The scripted judge checks execution and grade formatting. The regression tests cover the certificate counterfactual, inaccessible citations, case-family weighting, full screen coverage, and interrupted runs. The support-desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

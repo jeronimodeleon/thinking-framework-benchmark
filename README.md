@@ -1,6 +1,6 @@
 # Thinking Framework Benchmark
 
-This benchmark compares human thinking frameworks and their order on small agent workflows. Each condition gets the same case, evidence, workflow, and rubric. The cases live in this repository and can be scored as soon as they finish.
+This benchmark evaluates assignments of human reasoning guides to fixed stages of small LLM workflows. Each condition starts from the same case and evidence, with a fixed workflow and scoring rule. The support desk track also evaluates choices in a stateful simulator.
 
 The 12 framework cards use draft definitions from the project discussion. Review them against the book before making book-specific claims.
 
@@ -11,6 +11,7 @@ From this directory, use Python 3.10 or later. The scripted check runs with the 
 ```sh
 python3 workflow_eval.py demo
 python3 workflow_eval.py plan
+python3 -m unittest
 ```
 
 | Workflow | Local cases |
@@ -20,7 +21,7 @@ python3 workflow_eval.py plan
 | Parallel research | Have two workers examine different documents and a final agent reconcile their findings. |
 | Review and revision | Draft bookstore offers, ask a reviewer to flag a weakness, and revise the recommendation. |
 
-The default plan gives every case seven conditions with first-principles thinking and inversion as the focal pair. It includes generic guidance in both slots, each framework in each slot, and both orders of the pair. The first framework is given to both workers in the parallel workflow. The reviewer's prompt is common to all conditions. The default plan contains 35 trajectories, 84 candidate calls, and 35 optional judge calls.
+The six development cases represent four independent case families. The default plan gives each case seven conditions with first-principles thinking and inversion as the focal pair. It includes generic guidance in both slots, each framework in each slot, and both stage assignments of the pair. The first guide goes to both workers in the parallel workflow. The default plan contains 42 trajectories, 98 candidate calls, and up to 42 judge calls.
 
 For live evaluation, choose model IDs that support structured output and set the provider keys in your environment. Use `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` as needed. To try a single case, replace the two model identifiers in this command.
 
@@ -30,11 +31,11 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-Use `--case` more than once to select several cases. Omit it to run all five. Both `--model` and `--judge` accept either provider. Omit `--judge` to collect responses, stage traces, and routing checks for review. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to add repeat and joint-context controls, or `--design screen` to use the 49-condition framework screen. The `plan` command shows the call count before a live run.
+Use `--case` more than once to select several cases. Select a case split with `--split`, which defaults to `development`. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
-The judge sees the task, fixed evidence, case rubric, and final answer. It marks each criterion true or false. The runner holds back the model name, framework condition, and stage trace. It checks route choices in code and saves the final answers, traces, grades, and paired score differences in the output JSON. [OpenAI on agent skill evals](https://developers.openai.com/blog/eval-skills), [Anthropic on agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge assesses the final response against the case rubric and fixed reference evidence. Its request excludes condition, candidate model, and trace metadata. The JSON includes the plan, traces, condition coverage, and case-family contrasts for objective success and rubric scores. On a provider request error, the command exits with status 2 and saves the attempted trials, including completed answers available for regrading. [OpenAI on agent skill evals](https://developers.openai.com/blog/eval-skills), [Anthropic on agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
-Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Keep the task, evidence, and rubric fixed across the framework conditions.
+Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions.
 
 ## Run the support desk simulator
 
@@ -63,6 +64,7 @@ To add another set of matched scenarios, keep each base case and its variants in
 ## Study and paper materials
 
 - [Study protocol](PROTOCOL.md) defines the treatment matrix, outcome graders, and confirmatory contrasts.
+- [OKF documentation](knowledge/index.md) includes the methodology audit and the arXiv comparison.
 - [Paper outline](PAPER_OUTLINE.md) connects the research questions to the analysis, figures, and related work.
 - [Workflow cases](data/workflow_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
 - [PaperOrchestra inputs](raw_materials/) contain `idea_sparse.md` and `experimental_log.md`. Use the workflow run's JSON summary and paired comparisons when filling in the log. The simulator report command can create a run-specific log and CSV tables. [PaperOrchestra workflow](https://github.com/google-research/paper-orchestra)

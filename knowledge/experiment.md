@@ -21,6 +21,15 @@ sources:
   - id: paired-evaluation
     resource: https://aclanthology.org/P18-1128/
     title: The Hitchhiker’s Guide to Testing Statistical Significance in NLP
+  - id: paired-estimates
+    resource: https://arxiv.org/abs/2411.00640
+    title: Adding Error Bars to Eval
+  - id: prompt-order
+    resource: https://arxiv.org/abs/2104.08786v2
+    title: Fantastically Ordered Prompts and Where to Find Them
+  - id: skills-organization
+    resource: https://arxiv.org/abs/2610.08875v2
+    title: An Empirical Study of Agent Skills' Downstream Utility
 ---
 
 Replay every condition on the same cases. Hold the public task, evidence, permitted actions, workflow, model configuration, and rubric fixed within each comparison. Use fresh model calls. Evidence exposed by a route choice and work products produced by earlier stages can differ because the agent takes different actions.[^project-discussion]
@@ -34,27 +43,28 @@ Let G denote generic guidance and A and B two framework cards from the [framewor
 | Does a guide help in a given position? | Compare A → G or G → A with G → G. |
 | Does a pair add value? | Compare A → B with A → G and G → B, then with A → A and B → B. |
 | Does stage assignment matter? | Compare A → B with B → A. |
-| Does staged delivery help? | Compare the mean of the two staged orders with the mean of the two joint display orders within each case. |
+| Does display order matter within a stage? | Compare the two joint display orders. |
+| Does delivery policy matter? | Compare the mean of the two staged assignments with the mean of the two joint display orders. |
 
-G is an active control written in the same format as the framework cards. The order result describes the effect of swapping which guide is supplied to the early and final stages. The stages can play different roles. In parallel research, the early guide is supplied to two workers and the final guide is supplied to one. In the joint arms, both guides are supplied to the first stage and the final stage gets the common instructions and handoffs, with an empty guide list.[^runner-snapshot]
+G is an active control written in the same format as the framework cards. The stage-assignment contrast estimates the effect of exchanging guides across workflow roles. The joint contrast varies the display order within a stage. In the joint conditions the final stage receives common instructions and handoffs. Parallel work uses three guide presentations under staged delivery and four under joint delivery. The delivery contrast therefore incorporates the access and exposure differences between policies.[^runner-snapshot][^prompt-order][^skills-organization]
 
-To estimate gain beyond additive single-placement effects on the chosen score, calculate `score(A → B) - score(A → G) - score(G → B) + score(G → G)` for each matched case and repeat. Choose the primary comparison before opening the holdout. The [methodology audit](methodology-audit.md) describes the analysis and grader prerequisites.
+The runner estimates each direction's interaction on the chosen score scale. The interaction for A → B is `AB - AG - GB + GG`. Its reverse is `BA - BG - GA + GG`. These contrasts use matched arms for each case and repeat. A difference between interactions removes additive stage effects on that scale. The [methodology audit](methodology-audit.md) gives the interpretation and remaining confirmation requirements.[^runner-snapshot]
 
 ## Executable workflow plans
 
-These counts use one repeat of each of the five local cases. The expected judge call count equals the number of completed trajectories if judging is enabled.[^runner-snapshot]
+These counts use one repeat of each of the six local development cases. The optional judge runs once per completed trajectory.[^runner-snapshot]
 
 | Mode | Composition | Conditions | Trajectories | Candidate calls |
 | --- | --- | ---: | ---: | ---: |
-| Quick | One generic baseline, four single placements, and both orders of the focal pair | 7 | 35 | 84 |
-| Focal | Quick with two same-card repeats and two joint display orders | 11 | 55 | 132 |
-| Screen | One generic baseline, twenty-four single placements, and twenty-four ordered pairs from twelve selected pairs | 49 | 245 | 588 |
+| Quick | One generic baseline, four single placements, and both stage assignments of the focal pair | 7 | 42 | 98 |
+| Focal | Quick with two same-card repeats and two joint display orders | 11 | 66 | 154 |
+| Screen | One generic baseline, twenty-four single placements, and both stage assignments for twelve selected pairs | 49 | 294 | 686 |
 
 The support desk is a separate runnable track. Its eight cases form four base groups and its focal pair is Bayesian updating and reversibility. The focal simulator plan has 88 trajectories at one repeat.[^runner-snapshot]
 
 ## Confirmation
 
-Use development cases to check assumptions about task difficulty and grade stability. A decisive fact should change the appropriate choice while an incidental rename should preserve it. Keep variants of a base case together when making held-out splits. Before collecting confirmatory results, lock the primary contrast, the minimum meaningful difference, the grade, and any acceptable change in guardrail violations. Pair runs by case, model configuration, and repeat. Use the case family as the unit for uncertainty. Repeats measure run variability within a case family.[^checklist][^paired-evaluation][^project-discussion]
+Use development cases to check task difficulty and grade stability. A decisive fact should change the appropriate choice, and an incidental rename should preserve it. The runner validates that variants of a base case share a split. Before confirmation, lock the primary contrast, endpoint, minimum meaningful difference, model configuration, repeat count, and any guardrail tolerance. Pair within model configuration, case, and repeat. Estimate uncertainty by independent case family. Repeats measure variability within existing cases.[^checklist][^paired-evaluation][^paired-estimates][^project-discussion]
 
 For longer sequences, limit the initial search to selected combinations. A selected triple has six possible orders. Compare it with a three-pass control that uses the best pair plus generic guidance in the remaining pass. Use balanced samples of positions and pairwise orders when testing longer sequences.[^order-of-addition][^project-discussion]
 
@@ -63,3 +73,6 @@ For longer sequences, limit the initial search to selected combinations. A selec
 [^checklist]: [CheckList](https://aclanthology.org/2020.acl-main.442/).
 [^order-of-addition]: [Design of order-of-addition experiments](https://doi.org/10.1093/biomet/asz025).
 [^paired-evaluation]: [Paired evaluation methods](https://aclanthology.org/P18-1128/).
+[^paired-estimates]: [Adding Error Bars to Eval](https://arxiv.org/abs/2411.00640).
+[^prompt-order]: [Lu et al. on prompt order](https://arxiv.org/abs/2104.08786v2).
+[^skills-organization]: [Cheng et al. on skill organization](https://arxiv.org/abs/2610.08875v2).

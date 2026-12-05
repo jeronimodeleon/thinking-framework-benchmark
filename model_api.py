@@ -1,13 +1,23 @@
 """Minimal structured-output clients for the repo's model and judge calls."""
 
+from http.client import HTTPException
 import json
 import os
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+
+DEFAULT_OUTPUT_TOKENS = 1200
+REQUEST_TIMEOUT_SECONDS = 90
+ANTHROPIC_API_VERSION = "2026-10-21"
 
 
 class ModelOutputError(ValueError):
     """A completed model call did not provide the requested object."""
+
+
+class ModelRequestError(RuntimeError):
+    """The provider request failed before a model output could be graded."""
 
 
 def object_schema(properties):
@@ -15,7 +25,7 @@ def object_schema(properties):
             "additionalProperties": False}
 
 
-def make_client(spec, max_tokens=1200):
+def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
     provider, separator, model = spec.partition(":")
     if not separator or provider not in {"openai", "anthropic"} or not model.strip():
         raise ValueError("Specify a model as openai:MODEL_ID or anthropic:MODEL_ID.")
@@ -38,7 +48,7 @@ def make_client(spec, max_tokens=1200):
             }
         else:
             url = "https://api.anthropic.com/v1/messages"
-            headers["anthropic-version"] = "2026-10-21"
+            headers["anthropic-version"] = ANTHROPIC_API_VERSION
             body = {
                 "model": model, "messages": [{"role": "user", "content": content}],
                 "max_tokens": max_tokens,
@@ -46,12 +56,16 @@ def make_client(spec, max_tokens=1200):
             }
         request = Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
         try:
-            with urlopen(request, timeout=90) as response:
+            with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
                 result = json.load(response)
         except HTTPError as error:
-            raise RuntimeError(f"{provider} returned HTTP {error.code} for {model}.") from error
-        except (URLError, TimeoutError) as error:
-            raise RuntimeError(f"{provider} request failed for {model}.") from error
+            raise ModelRequestError(f"{provider} returned HTTP {error.code} for {model}.") from error
+        except (OSError, HTTPException) as error:
+            raise ModelRequestError(f"{provider} request failed for {model}.") from error
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise ModelRequestError(f"{provider} returned an invalid response envelope for {model}.") from error
+        if not isinstance(result, dict):
+            raise ModelRequestError(f"{provider} returned an invalid response envelope for {model}.")
 
         if provider == "openai":
             parts = [part for item in result.get("output", []) if item.get("type") == "message"

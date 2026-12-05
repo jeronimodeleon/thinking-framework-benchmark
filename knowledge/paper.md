@@ -13,17 +13,20 @@ sources:
     resource: "https://uis.brage.unit.no/uis-xmlui/bitstream/handle/11250/3206855/no.uis%3Ainspera%3A317760201%3A120690869.pdf?isAllowed=y&sequence=1"
     title: Improving Decision-Making Abilities of Generative Large Language Models by Combining Multiple Points of View
   - id: memo
-    resource: https://arxiv.org/abs/2402.18252
+    resource: https://arxiv.org/abs/2402.18252v1
     title: Towards Generalist Prompting for Large Language Models by Mental Models
   - id: self-discover
     resource: https://proceedings.neurips.cc/paper_files/paper/2024/hash/e41efb03e20ca3c231940a3c6917ef6f-Abstract-Conference.html
     title: Self-Discover Large Language Models Self-Compose Reasoning Structures
   - id: skillsbench
-    resource: https://arxiv.org/abs/2602.12670
+    resource: https://arxiv.org/abs/2602.12670v4
     title: SkillsBench
   - id: skill-utility
-    resource: https://arxiv.org/abs/2610.08875
+    resource: https://arxiv.org/html/2610.08875v2#S3.SS6
     title: An Empirical Study of Agent Skills' Downstream Utility
+  - id: skillcomposer
+    resource: https://arxiv.org/abs/2606.32025v1
+    title: Generative Skill Composition for LLM Agents
   - id: tool-sandbox
     resource: https://aclanthology.org/2025.findings-naacl.65/
     title: ToolSandbox
@@ -32,22 +35,23 @@ sources:
     title: PaperOrchestra raw materials interface
 ---
 
-**Working title** How the Order of Human Thinking Frameworks Affects Tool Using Agents
+**Working title** Stage Assignment of Reasoning Guides in Multi-Stage LLM Workflows
 
-Frame the contribution as a controlled benchmark of named, reusable thinking frameworks in agent workflows. The same cases, inputs, and graders appear across conditions. Reverse the pair, compare with single guides and generic guidance, and connect any outcome change to observed decisions or handoffs. See [experiment design](experiment.md) and [evaluation and reproducibility](evaluation.md).[^project-outline]
+The proposed contribution is a controlled test of assignments of a fixed pair of reasoning guides to stages of matched workflows. The design measures stage assignment, within-stage display order, and interactions on a prespecified outcome scale. Use decision traces to characterize observed behavior. See [experiment design](experiment.md) and [evaluation and reproducibility](evaluation.md).[^project-outline]
 
 ## Prior work to position against
 
-- A University of Stavanger bachelor’s thesis compared written decision questions under baseline, one mental model, two mental models, and a general reasoning prompt. Its results depended on the method of grading. This is a direct precedent for the prompt comparison.[^stavanger-pairs]
-- MeMo prompted models to choose mental models and used first principles and inversion as examples. SELF-DISCOVER selected and composed reasoning modules for tasks. These papers motivate examining what happens when the order is assigned explicitly.[^memo][^self-discover]
-- SkillsBench measures tool-using agent outcomes with and without provided procedural skills. Cheng et al. also examined how arranging skills affects execution. ToolSandbox provides a precedent for grading both intermediate milestones and final outcomes on different valid paths.[^skillsbench][^skill-utility][^tool-sandbox]
+- A University of Stavanger bachelor’s thesis compared written decision questions under zero, one, and two mental models and a general reasoning prompt. Human grading covered a subset of scenarios.[^stavanger-pairs]
+- MeMo uses first principles and inversion as examples and lets the model select mental models. SELF-DISCOVER lets the model select, adapt, and compose a reasoning structure for a task. The proposed benchmark assigns the cards and their placements experimentally.[^memo][^self-discover]
+- SkillsBench v4 evaluates matched no-Skill and curated-Skill tasks with deterministic verifiers. Cheng et al. compare flat, sequential, staged, and dependency-based organization of fixed procedural skill sets. SkillComposer jointly learns skill subset, count, and order. These precedents motivate estimating a narrower fixed-card assignment effect.[^skillsbench][^skill-utility][^skillcomposer]
+- ToolSandbox evaluates intermediate milestones and final state across valid trajectories. The support desk applies state-based scoring to simulated service and staffing outcomes.[^tool-sandbox]
 
 ## Manuscript structure
 
-1. **Introduction** State the practical questions about framework usefulness, composition, and order. Specify the study scope in terms of the tested workflows, cards, and models.
-2. **Methods** Describe matched conditions, local evidence, the first and final guide slots, model and judge versions, and outcome and process metrics. State the holdout and primary contrast.
-3. **Results** Report each model's generic baseline, paired framework lift, reverse-order contrast, judged coverage, and cost. Use a paired effect plot and a few traces where the same case led to different choices.
-4. **Discussion** Explain when the cards helped, had small effects, or added overhead. Document how judge agreement, case breadth, and framework wording limit the claims.[^project-outline]
+1. **Introduction** Define guide assignment, joint display order, and the application scope.
+2. **Methods** Describe the fixed workflows, guide exposures, case families, model and judge versions, grading validation, and primary endpoint. State the holdout and failure policy.
+3. **Results** Report generic baselines, family-level effects, coverage, and cost. Include responses from the same case under different assignments.
+4. **Discussion** Bound conclusions to the tested guide realizations, workflows, and configurations. Relate any outcome differences to observable actions and discuss sensitivity to guide wording.[^project-outline]
 
 ## PaperOrchestra inputs
 
@@ -57,9 +61,10 @@ The [runner snapshot](runner-snapshot.json) supplies engineering checks for this
 
 [^project-outline]: The benchmark project’s paper outline and raw materials.
 [^stavanger-pairs]: [Kvalvaag and Nikolaichuk thesis](https://uis.brage.unit.no/uis-xmlui/bitstream/handle/11250/3206855/no.uis%3Ainspera%3A317760201%3A120690869.pdf?isAllowed=y&sequence=1).
-[^memo]: [MeMo](https://arxiv.org/abs/2402.18252).
+[^memo]: [MeMo v1](https://arxiv.org/abs/2402.18252v1).
 [^self-discover]: [SELF-DISCOVER](https://proceedings.neurips.cc/paper_files/paper/2024/hash/e41efb03e20ca3c231940a3c6917ef6f-Abstract-Conference.html).
-[^skillsbench]: [SkillsBench](https://arxiv.org/abs/2602.12670).
-[^skill-utility]: [Agent Skills’ Downstream Utility](https://arxiv.org/abs/2610.08875).
+[^skillsbench]: [SkillsBench v4](https://arxiv.org/abs/2602.12670v4).
+[^skill-utility]: [Agent Skills’ Downstream Utility v2, organization experiment](https://arxiv.org/html/2610.08875v2#S3.SS6).
+[^skillcomposer]: [SkillComposer v1](https://arxiv.org/abs/2606.32025v1).
 [^tool-sandbox]: [ToolSandbox](https://aclanthology.org/2025.findings-naacl.65/).
 [^paper-orchestra]: [PaperOrchestra CLI](https://github.com/google-research/paper-orchestra/blob/main/paper_writing_cli.py).

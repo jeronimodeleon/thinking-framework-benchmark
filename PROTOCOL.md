@@ -1,16 +1,16 @@
-# Draft Study Protocol for Thinking Frameworks in Tool Using Agents
+# Study Protocol for Reasoning-Guide Stage Assignment
 
 The study estimates how supplying a human thinking framework changes an agent’s decisions and task performance. The repo-local pilot holds each case and workflow fixed and varies the guides assigned to the first and final stages.
 
 ## Repo-local workflow pilot
 
-Five fictional cases cover a sequence, two specialist handoff cases, parallel research, and review followed by revision. For each case, every framework condition starts from the same brief and local evidence. Workers in the parallel case receive different sources and the final agent receives both handoffs. The routing agent chooses one specialist and that choice determines which evidence the final agent receives. The reviewer in the revision case uses the same instructions in all conditions.
+Six fictional cases from four base families cover a sequence, three specialist handoffs, parallel research, and review followed by revision. Each condition starts from the same brief and local evidence. In parallel research, the workers receive different sources and the final agent receives both handoffs. In the routing cases, the selected specialist determines which evidence reaches the final stage. The reviewer in the revision case receives the same instructions in all conditions.
 
-The quick design tests generic guidance in both slots, each framework in either slot, and the pair in both orders. The focal design adds repeated and joint-presentation controls. The runner uses a common seeded schedule, with independent model requests for each run. The demo uses scripted participants to check execution.
+The quick design tests generic guidance in both slots, each framework in each slot, and both stage assignments of the pair. The focal design adds repeated and joint-presentation conditions. A seeded shuffle determines the trial schedule. Each workflow starts with fresh model requests. In the parallel workflow, the early guide reaches two workers and the late guide reaches one. The staged and joint policies yield three and four guide presentations, respectively.
 
-Score the task with clearly stated case criteria. If a judge is enabled, give it the reference evidence, final answer, and rubric. Withhold the candidate model, assigned guides, and process trace. Code checks specialist routing against the fixture. Report judged coverage, completed trials, mean rubric scores, and paired differences for matching case and repeat. Inspect cases where styles or citations may hint at a treatment and calibrate the judge against human ratings before treating a score difference as a confirmed result. [Anthropic agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), [OpenAI agent skill evals](https://developers.openai.com/blog/eval-skills)
+For closed cases, objective success requires the correct structured decision, required evidence IDs, and access to each cited record within the executed trajectory. Record routing accuracy separately. For rubric grading, provide the final response and fixed references with the candidate identity and the condition metadata withheld. Grade reasoning and support against explicit criteria. Validate the judge against blinded human ratings on development cases and freeze the prompt, rubric, and judge before confirmation. [ALCE](https://arxiv.org/abs/2305.14627), [EvalGen](https://arxiv.org/abs/2404.12272)
 
-The bundled cases are a development set. Freeze the guides and rubric before a held-out run. Select matched contrasts and a minimum practical effect in advance. Report case-level outcome differences alongside the route and handoff traces so a change in answer quality can be tied to observed decisions.
+The bundled cases are a development set. Pair arms by case and repeat within each model configuration. Average repeat differences within each case, then average variants within each base family and weight families equally. Report planned, attempted, completed, and matched counts. Invalid candidate outputs count as failures for objective success. Provider and judge request failures shorten the run and retain completed attempts for assessment. Define the missingness policy and minimum practically meaningful effect before any confirmatory run. [Miller on paired LLM evaluation](https://arxiv.org/abs/2411.00640)
 
 ## Support desk experiment
 
@@ -22,12 +22,14 @@ The simulator tests the same framework controls on a support desk with ticket de
 | --- | --- |
 | Does a single guide help? | Compare A → G and G → A with G → G |
 | Does a pair add value? | Compare A → B with A → G and G → B, then with A → A and B → B |
-| Does the order change performance? | Compare A → B with B → A |
-| Does presenting both guides up front change performance? | Compare the ordered passes with both cards supplied in the first pass, averaging the two display orders within each case |
+| Does stage assignment change performance? | Compare A → B with B → A |
+| Does display order change performance? | Compare the two joint orders within the first stage |
+| Does the delivery policy change performance? | Compare the mean of the two staged assignments with the mean of the two joint orders |
+| Is the pair interaction additive on the chosen score scale? | Estimate AB − AG − GB + GG and BA − BG − GA + GG |
 
-G is a general decision guide written in the same format as the framework cards. Each pass gets its assigned card or cards via the same request schema. The joint arm presents both cards in pass one and supplies the common instructions and prior decision record in pass two. The same handoff fields, read allowance, simulator, and scoring apply across arms.
+G is an active general decision guide written in the same format as the framework cards. Each stage receives its assigned cards via the same request schema. The joint arm presents both cards in the first stage and supplies common instructions and prior work products in the last stage. The interpretation of each contrast follows its placement and exposure. The difference of directional interactions removes additive stage effects for the stated score scale. [Cheng et al. on skill organization](https://arxiv.org/abs/2610.08875v2), [Lu et al. on within-context order](https://arxiv.org/abs/2104.08786v2)
 
-Treat Bayesian updating → reversibility minus its reverse as the first proposed confirmatory contrast. The secondary contrasts examine the contribution of each position, repetition, and joint presentation. Choose the smallest meaningful improvement in urgent service and the acceptable change in constraint violations before evaluating the holdout. The direction and size of any improvement are empirical questions.
+For the support desk, the proposed confirmatory contrast compares Bayesian updating → reversibility with its reverse on urgent service. Choose the smallest meaningful service improvement and the acceptable change in constraint violations before evaluating the holdout. For workflow confirmation, specify one primary contrast, outcome, model configuration, and repeat count before accessing held-out cases. Size the study from independent development families and the minimum meaningful effect. Prepare the necessary arms and guardrails for the contrast selected at that stage. [Sample size justification](https://doi.org/10.1525/collabra.33267), [AI Agents That Matter](https://arxiv.org/abs/2407.01502)
 
 ## Shared scenario suite
 

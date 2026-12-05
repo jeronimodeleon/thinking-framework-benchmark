@@ -23,9 +23,9 @@ Each condition receives the same case, evidence, workflow, and outcome criteria.
 
 ## Current implementation
 
-- `workflow_eval.py` runs five cases across four orchestrations. It supports one generic control and twelve draft framework cards. It records stage traces and can use an optional rubric judge.[^runner-snapshot]
+- `workflow_eval.py` runs six cases across four orchestrations. It supports one generic control and twelve draft framework cards. It grades closed decisions and evidence access in code, records stage traces, and can use an optional rubric judge.[^runner-snapshot]
 - `benchmark.py` runs a separate support desk simulator with eight local cases and deterministic scoring of service and staffing outcomes.[^runner-snapshot]
-- The scripted workflow checks completed 35 quick, 55 focal, and 245 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
+- The scripted workflow checks completed 42 quick, 66 focal, and 294 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
 
 ## Proposed study expansion
 

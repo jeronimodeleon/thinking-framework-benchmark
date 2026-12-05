@@ -1,5 +1,11 @@
 # Bundle history
 
+## 2026-12-05
+
+* **Research review** Compared the protocol with primary studies of reasoning prompts, skill organization, paired evaluation, and judge validity.
+* **Methods** Added objective scoring with citation-access checks, a controlled supplier approval case, case-family analysis, and partial results for provider request errors.
+* **Verification** Recorded the six-case workflow plans, regression tests, and support desk checks in the [runner snapshot](runner-snapshot.json).
+
 ## 2026-12-02
 
 * **Run instructions** Added the Python requirement, provider environment variable names, and a matching single-case plan command to the [evaluation playbook](evaluation.md).
