@@ -1,24 +1,24 @@
 {
-  "recorded_at": "2026-12-05T18:04:53Z",
+  "recorded_at": "2026-12-05T18:58:04Z",
   "source_paths_are_relative_to": "benchmark project root",
   "source_sha256": {
-    "workflow_eval.py": "ffc2c9eccb89e587216edf63e4ab9593b3a98fc96105cb069a6ff8e6cfd63c57",
+    "workflow_eval.py": "08e1907a70651f860f387699ba8b270188e48239bc06807a60d1199806553941",
     "model_api.py": "2f901e6eb4192e85aaad3643f980c9e4c24d23992a039cb7b827978fa90426c2",
     "benchmark.py": "22584d4ef97ea6d286b8937d1d55e074ba91f0298286bfe71e3b9b7c4f17568d",
     "simulator.py": "bfcc8a83640474eb900da65ed170163af2f4f87852a4debedc060a5afa0b646c",
     "report.py": "30b10cfb48a209127a2e6c9b0acd870f02c1cd45c57b1947bb048a08563ed018",
     "data/frameworks.json": "ca6565d835bc3955c30ff925f78b1d0189f490eef5a919f3e623fc08670874f1",
     "data/study.json": "68263565dd59b455e986a29b76fc03442ee470e30d7e27e61623190cdc184b72",
-    "data/workflow_cases.json": "0e391b4183ffbce2982892f5d06600efadfb3e710004e77edf0587a8c2c0c045",
+    "data/workflow_cases.json": "b19c98a9fade0333bece748e8df01fed04276e7331b7db5497f60d14b5cd934d",
     "data/scenarios.json": "36325b34eb37d3fe5f3f39db8da0839d3a865d7c2c57139895ba99510d3eeba0",
-    "README.md": "ad9e313bb2be9a54cf6b3c963ac24803dab0a3685cf87f19cc3fdc090844343f",
-    "PROTOCOL.md": "85281898eb4b9b6241e334371e366a4288742ba92654214b7495eed2cc127b42",
+    "README.md": "1c81f64a1cb82dcaf5ac7a0201b6783dab24582ecd7dc7deb1f556cb4c90d124",
+    "PROTOCOL.md": "33c8e54c28147971f5de0141b3856eec9989b8516de62d1a10ea226502eb2e5b",
     "PAPER_OUTLINE.md": "43bb5d6494a438dde80260bb9a5a50567ce5af68fb62d96f31ea3b5090b208c7",
     "raw_materials/idea_sparse.md": "7990ce8133a3604590c58c7cfa5374cb782eafbf4eb7384376d7088a9f68f3d5",
-    "raw_materials/experimental_log.md": "a989aeb045df3ec6745b6541107b01ce8922f80403ca15e8eda7c54ac2fa1f56",
+    "raw_materials/experimental_log.md": "aade63cfa5e5f2dd380214231403ae94475cccb3a53f1a666cc134fefa1234e9",
     "AGENTS.md": "d988f22a942aa9c72396aef06dc27fa27da28596653bde49a9463ebf3197c2eb",
     "workflow_analysis.py": "8a464a89b55a76226a1ab83a5b03cd6e30733417a752731ad0e2461c2224a9bd",
-    "test_workflow_eval.py": "31cdaaa8174846798e4d486fdeacca9bd75d6d7bb1c247780d6f14ff25a902ae"
+    "test_workflow_eval.py": "5593966e7279e153f43d8a6ccc8e99c26136479cb895351b6a70cb8418941c7c"
   },
   "workflow_plans": {
     "quick": {
@@ -195,6 +195,30 @@
         "feasibility",
         "test"
       ]
+    },
+    {
+      "id": "triage-replication-at-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "objective": true,
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
+    },
+    {
+      "id": "triage-replication-below-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "objective": true,
+      "rubric_keys": [
+        "decision",
+        "evidence",
+        "constraints"
+      ]
     }
   ],
   "framework_library": [
@@ -330,7 +354,68 @@
       "-m",
       "unittest"
     ],
-    "passed": 7,
+    "passed": 11,
     "exit_code": 0
-  }
+  },
+  "research_plans": {
+    "focal": {
+      "comparison": null,
+      "conditions": 11,
+      "trajectories": 22,
+      "candidate_calls": 66,
+      "judge_calls_if_enabled": 22,
+      "case_families": 1,
+      "contrast_counts": {
+        "display_order": 1,
+        "interaction": 2,
+        "pair_gain": 6,
+        "pair_vs_repeat": 4,
+        "single_placement": 4,
+        "stage_assignment": 1,
+        "staged_vs_joint": 1
+      },
+      "scripted_check": {
+        "command": [
+          "python3",
+          "-B",
+          "workflow_eval.py",
+          "demo",
+          "--split",
+          "research",
+          "--design",
+          "focal"
+        ],
+        "exit_code": 0,
+        "stdout": "Verified 22 scripted trajectories across 1 workflow types."
+      }
+    },
+    "stage_assignment": {
+      "comparison": "stage_assignment",
+      "conditions": 2,
+      "trajectories": 4,
+      "candidate_calls": 12,
+      "judge_calls_if_enabled": 4,
+      "case_families": 1,
+      "contrast_counts": {
+        "stage_assignment": 1
+      },
+      "scripted_check": {
+        "command": [
+          "python3",
+          "-B",
+          "workflow_eval.py",
+          "demo",
+          "--split",
+          "research",
+          "--design",
+          "focal",
+          "--comparison",
+          "stage_assignment"
+        ],
+        "exit_code": 0,
+        "stdout": "Verified 4 scripted trajectories across 1 workflow types."
+      }
+    }
+  },
+  "workflow_reports_replayed": true
 }

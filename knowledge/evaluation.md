@@ -4,7 +4,7 @@ title: Evaluation and reproducibility
 description: Describes scoring, scripted checks, and commands for running the benchmark.
 status: draft
 tags: [evaluation, rubric, reproducibility]
-generated: { by: "codex/gpt-6", at: "2026-12-01T15:02:44Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
 sources:
   - id: runner-snapshot
     resource: /runner-snapshot.json
@@ -28,6 +28,7 @@ Use code checks for outcomes with a defined answer, and apply a case rubric to o
 ## Workflow runner
 
 - **Objective success** On closed cases, require the correct decision, the required citation IDs, and access to each cited record somewhere along the trajectory. A malformed candidate response fails the objective endpoint. The check measures which sources were available to the workflow and which IDs it declared. The semantic rubric assesses support for the answer.[^repository-docs]
+- **Set accuracy** When the fixture defines eligible findings, require exact set agreement for objective success. The output records per-trial precision, recall, extra IDs, and missing IDs. Precision divides correctly reported IDs by reported IDs. Recall divides correctly reported IDs by eligible IDs. A zero denominator yields a null measure, and repeated IDs count once.[^repository-docs]
 - **Rubric** The optional judge receives fixed reference evidence and the final response. It marks each criterion true or false. Condition, candidate identity, and stage trace are withheld. The mean rubric score is conditional on a grade being available. Before confirmation, validate a blinded sample of model outputs against human criterion labels.[^repository-docs][^anthropic-evals]
 - **Process** Record specialist selection, evidence exposures, stage outputs, and latency. Provider request errors stop the batch and the runner saves attempted trials with explicit planned and completed counts. A judge request error preserves the candidate's response.[^repository-docs]
 - **Comparison** Form each contrast from matched case and repeat results within all its required arms. Average repeats within cases and variants within base families, then weight families equally. Report matched coverage for each endpoint and retain the planned denominator after interruptions.[^repository-docs]
@@ -44,6 +45,7 @@ Run from the benchmark project root with Python 3.10 or later. The scripted chec
 python3 workflow_eval.py demo
 python3 workflow_eval.py demo --design focal
 python3 workflow_eval.py demo --design screen
+python3 workflow_eval.py demo --split research --design focal --comparison stage_assignment
 python3 workflow_eval.py plan
 python3 -m unittest
 python3 benchmark.py demo
@@ -62,7 +64,7 @@ A judge is optional. The runner records answers, stage traces, routing and objec
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories. The scripted judge checks execution and grade formatting. The regression tests cover the certificate counterfactual, inaccessible citations, case-family weighting, full screen coverage, and interrupted runs. The support-desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories in the default split, and four stage-assignment trajectories in the research split. The scripted judge checks execution and grade formatting. Regression tests cover the certificate and replication counterfactuals, inaccessible citations, item omissions and extras, constrained plans, case-family weighting, screen coverage, and interrupted runs. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

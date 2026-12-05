@@ -6,6 +6,7 @@
 * **Methods** Added objective scoring with citation-access checks, a controlled supplier approval case, case-family analysis, and partial results for provider request errors.
 * **Verification** Recorded the six-case workflow plans, regression tests, and support desk checks in the [runner snapshot](runner-snapshot.json).
 * **Research agents** Documented [research agent methods](research-agents.md) and their implications for fixed research cases and study automation.
+* **Research fixture** Added a matched replication threshold case family with shortlist scoring and plans restricted to the arms required by a comparison.
 
 ## 2026-12-02
 

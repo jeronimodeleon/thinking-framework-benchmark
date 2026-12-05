@@ -32,7 +32,7 @@ Use the same cases and workflows for every configuration. Pin the candidate chec
 
 The workflow runner accepts OpenAI or Anthropic model IDs and records candidate and judge latency, request limits, and source fingerprints. The same-model effort comparison requires an explicit effort option in the model client. Per-call token use, available resolved model IDs, and stop reasons are needed for budget comparisons. A shared call cap can allow different computation across models.[^runner-snapshot][^project-discussion][^agents-that-matter]
 
-One case per business workflow, seven quick conditions, and three configurations would give 210 trajectories at one repeat. That is a proposed screening size. The current six-case suite and its run counts appear in the [experiment design](experiment.md). Add independently authored cases within each business workflow before drawing broader model conclusions.[^runner-snapshot][^project-discussion]
+One case per business workflow, seven quick conditions, and three configurations would give 210 trajectories at one repeat. That is a proposed screening size. The default six-case plan and its run counts appear in the [experiment design](experiment.md). Add independently authored cases within each business workflow before drawing broader model conclusions.[^runner-snapshot][^project-discussion]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^project-discussion]: Proposed model comparison from the project discussion.

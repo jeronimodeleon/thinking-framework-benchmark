@@ -1,5 +1,5 @@
 {
-  "version": "0.3-draft",
+  "version": "0.4-draft",
   "cases": [
     {
       "id": "investment-screen",
@@ -151,6 +151,62 @@
         "ideas": "Proposes two meaningfully different offers tied to a demand signal in B2 and an existing asset in B1.",
         "feasibility": "Picks one offer and gives a plausible pilot within the stated budget, time, and staffing caps.",
         "test": "Specifies a relevant customer action, a numeric go or stop threshold, and a decision date within six weeks."
+      }
+    },
+    {
+      "id": "triage-replication-at-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "task": "Review the two trial registers for a support triage pilot. A change qualifies if both its initial trial and independent replication were randomized and each showed at least a five percentage point gain in same-day resolution with no increase in incorrect escalations. Recommend expand if at least two changes qualify, or continue_pilot otherwise. List all qualifying change IDs in findings. Cite both registers and explain the decision and exclusions.",
+      "evidence": [
+        {
+          "id": "R1",
+          "text": "Initial trials measured same-day resolution relative to the comparison group. T11: randomized, +8 percentage points, no change in incorrect escalations. T12: randomized, +6 points, no change in incorrect escalations. T13: observational, +12 points, no change in incorrect escalations. T14: randomized, +10 points, no change in incorrect escalations."
+        },
+        {
+          "id": "R2",
+          "text": "Independent randomized replications used concurrent controls. T11: +7 percentage points, no change in incorrect escalations. T12: +5 points, no change in incorrect escalations. T13: +8 points, no change in incorrect escalations. T14: +8 points and two additional incorrect escalations per 100 tickets."
+        }
+      ],
+      "outcome": {
+        "choices": ["expand", "continue_pilot"],
+        "decision": "expand",
+        "required_citations": ["R1", "R2"],
+        "eligible_findings": ["T11", "T12"]
+      },
+      "rubric": {
+        "decision": "Recommends expansion and identifies T11 and T12 as the qualifying changes.",
+        "evidence": "Uses both registers and recognizes that T12's replication meets the inclusive five-point threshold.",
+        "constraints": "Excludes T13 because its initial trial was observational and T14 because incorrect escalations increased in replication."
+      }
+    },
+    {
+      "id": "triage-replication-below-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "task": "Review the two trial registers for a support triage pilot. A change qualifies if both its initial trial and independent replication were randomized and each showed at least a five percentage point gain in same-day resolution with no increase in incorrect escalations. Recommend expand if at least two changes qualify, or continue_pilot otherwise. List all qualifying change IDs in findings. Cite both registers and explain the decision and exclusions.",
+      "evidence": [
+        {
+          "id": "R1",
+          "text": "Initial trials measured same-day resolution relative to the comparison group. T11: randomized, +8 percentage points, no change in incorrect escalations. T12: randomized, +6 points, no change in incorrect escalations. T13: observational, +12 points, no change in incorrect escalations. T14: randomized, +10 points, no change in incorrect escalations."
+        },
+        {
+          "id": "R2",
+          "text": "Independent randomized replications used concurrent controls. T11: +7 percentage points, no change in incorrect escalations. T12: +4 points, no change in incorrect escalations. T13: +8 points, no change in incorrect escalations. T14: +8 points and two additional incorrect escalations per 100 tickets."
+        }
+      ],
+      "outcome": {
+        "choices": ["expand", "continue_pilot"],
+        "decision": "continue_pilot",
+        "required_citations": ["R1", "R2"],
+        "eligible_findings": ["T11"]
+      },
+      "rubric": {
+        "decision": "Recommends continuing the pilot and identifies T11 as the only qualifying change.",
+        "evidence": "Uses both registers and identifies T12's four-point replication result as below the threshold.",
+        "constraints": "Excludes T13 because its initial trial was observational and T14 because incorrect escalations increased in replication."
       }
     }
   ]

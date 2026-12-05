@@ -41,6 +41,11 @@ def validate_outcome(case):
             or not isinstance(required, list) or not required
             or any(not isinstance(source, str) or source not in ids for source in required)):
         raise ValueError(f"Define unique evidence IDs and valid required citations for {case['id']}.")
+    if "eligible_findings" in outcome:
+        findings = outcome["eligible_findings"]
+        if (not isinstance(findings, list) or any(not isinstance(item, str) or not item.strip() for item in findings)
+                or len(set(findings)) != len(findings)):
+            raise ValueError(f"Define unique eligible finding IDs for {case['id']}.")
 
 
 def study_inputs(args):
@@ -91,11 +96,20 @@ def study_inputs(args):
 
 
 def make_plan(cases, conditions, args):
+    contrasts = comparison_plan(conditions)
+    comparison = getattr(args, "comparison", None)
+    if comparison:
+        contrasts = [item for item in contrasts if item["comparison"] == comparison]
+        if not contrasts:
+            raise ValueError(f"Comparison {comparison!r} is unavailable in the {args.design} design.")
+        included = {arm for contrast in contrasts for arm in contrast["terms"]}
+        conditions = [condition for condition in conditions if condition["id"] in included]
     assignments = [(case_id, condition["id"], repeat)
                    for case_id in cases for condition in conditions for repeat in range(1, args.repeats + 1)]
     Random(args.seed).shuffle(assignments)
     return {
         "design": args.design,
+        "comparison": comparison,
         "split": getattr(args, "split", DEFAULT_SPLIT),
         "seed": args.seed,
         "repeats": args.repeats,
@@ -103,12 +117,24 @@ def make_plan(cases, conditions, args):
         "case_families": {case_id: case.get("base_case", case_id) for case_id, case in cases.items()},
         "objective_cases": [case_id for case_id, case in cases.items() if "outcome" in case],
         "conditions": conditions,
-        "contrasts": comparison_plan(conditions),
+        "contrasts": contrasts,
         "trials": [{"case": case, "condition": condition, "repeat": repeat}
                    for case, condition, repeat in assignments],
         "candidate_calls": sum(WORKFLOW_CALLS[case["workflow"]] for case in cases.values())
                            * len(conditions) * args.repeats,
         "judge_calls_if_enabled": len(assignments),
+    }
+
+
+def score_findings(reported, reference):
+    selected, eligible = set(reported), set(reference)
+    correct = len(selected & eligible)
+    return {
+        "precision": correct / len(selected) if selected else None,
+        "recall": correct / len(eligible) if eligible else None,
+        "extra_ids": sorted(selected - eligible),
+        "missing_ids": sorted(eligible - selected),
+        "exact_match": selected == eligible,
     }
 
 
@@ -119,6 +145,7 @@ def run_case(case, condition, cards, complete):
     route_correct = None
     evidence = case["evidence"]
     outcome = case.get("outcome")
+    score_eligible_findings = outcome is not None and "eligible_findings" in outcome
 
     def step(stage, instruction, guide_ids, sources, handoffs=(), routes=None, final=False):
         request = {
@@ -140,6 +167,9 @@ def run_case(case, condition, cards, complete):
             request["decision_options"] = outcome["choices"]
             properties["decision"] = {"type": "string", "enum": outcome["choices"]}
             properties["citations"] = {"type": "array", "items": STRING}
+        if final and score_eligible_findings:
+            request["instruction"] += " List the IDs that meet the task criteria in findings."
+            properties["findings"] = {"type": "array", "items": STRING}
         reply = complete(request, properties)
         answer = reply.get("answer")
         if not isinstance(answer, str) or not answer.strip():
@@ -157,6 +187,12 @@ def run_case(case, condition, cards, complete):
                     or any(not isinstance(citation, str) for citation in citations)):
                 raise ModelOutputError("The final response must provide a decision and a list of citation IDs.")
             event.update(decision=decision, citations=citations)
+        if final and score_eligible_findings:
+            findings = reply.get("findings")
+            if (not isinstance(findings, list)
+                    or any(not isinstance(item, str) or not item.strip() for item in findings)):
+                raise ModelOutputError("The final response must provide a list of finding IDs.")
+            event["findings"] = findings
         return event
 
     final_stage = "final"
@@ -210,6 +246,10 @@ def run_case(case, condition, cards, complete):
             "required_citations_present": set(outcome["required_citations"]).issubset(cited),
             "citations_accessible": cited.issubset(observed),
         }
+        if score_eligible_findings:
+            finding_scores = score_findings(final["findings"], outcome["eligible_findings"])
+            checks["findings_exact_match"] = finding_scores["exact_match"]
+            result.update(findings=final["findings"], finding_scores=finding_scores)
         result.update(decision=final["decision"], citations=final["citations"],
                       objective={**checks, "passed": all(checks.values())})
     return result
@@ -250,6 +290,8 @@ def scripted_reply(request, properties):
         reply["route"] = preferred if preferred in choices else choices[0]
     if "decision" in properties:
         reply.update(decision=properties["decision"]["enum"][0], citations=[])
+    if "findings" in properties:
+        reply["findings"] = []
     return reply
 
 
@@ -265,7 +307,8 @@ def evaluate(plan, cases, cards, complete, judge):
             started = perf_counter()
             answer = trial["answer"]
             if "decision" in trial:
-                answer = {field: trial[field] for field in ("answer", "decision", "citations")}
+                fields = ("answer", "decision", "citations", "findings")
+                answer = {field: trial[field] for field in fields if field in trial}
             try:
                 trial["grade"] = judge_answer(case, answer, judge)
             except ModelOutputError as error:
@@ -285,6 +328,7 @@ def main():
     for command in ("plan", "demo", "run"):
         sub = commands.add_parser(command)
         sub.add_argument("--design", default="quick", choices=("quick", "focal", "screen"))
+        sub.add_argument("--comparison", help="Select a contrast type, such as stage_assignment.")
         sub.add_argument("--pair", nargs=2, metavar=("FIRST", "SECOND"))
         sub.add_argument("--case", action="append", help="Select one case. Repeat to select multiple.")
         sub.add_argument("--split", default=DEFAULT_SPLIT, help="Select a case split.")

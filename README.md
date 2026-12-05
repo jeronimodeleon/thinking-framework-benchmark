@@ -33,6 +33,12 @@ python3 workflow_eval.py run --case bookstore-idea \
 
 Use `--case` more than once to select several cases. Select a case split with `--split`, which defaults to `development`. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
+The `research` split contains two variants of a trial-synthesis case. The runner scores shortlist precision and recall, the rollout decision, and citation access. Use `--comparison stage_assignment` to schedule the two guide orders for the swap contrast. On this split a full focal plan uses 66 candidate calls at one repeat. The stage-assignment plan uses 12.
+
+```sh
+python3 workflow_eval.py demo --split research --design focal --comparison stage_assignment
+```
+
 Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge assesses the final response against the case rubric and fixed reference evidence. Its request excludes condition, candidate model, and trace metadata. The JSON includes the plan, traces, condition coverage, and case-family contrasts for objective success and rubric scores. On a provider request error, the command exits with status 2 and saves the attempted trials, including completed answers available for regrading. [OpenAI on agent skill evals](https://developers.openai.com/blog/eval-skills), [Anthropic on agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
 Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions.
