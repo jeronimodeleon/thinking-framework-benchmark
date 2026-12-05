@@ -46,6 +46,8 @@ The proposed contribution is a controlled test of assignments of a fixed pair of
 - SkillsBench v4 evaluates matched no-Skill and curated-Skill tasks with deterministic verifiers. Cheng et al. compare flat, sequential, staged, and dependency-based organization of fixed procedural skill sets. SkillComposer jointly learns skill subset, count, and order. These precedents motivate estimating a narrower fixed-card assignment effect.[^skillsbench][^skill-utility][^skillcomposer]
 - ToolSandbox evaluates intermediate milestones and final state across valid trajectories. The support desk applies state-based scoring to simulated service and staffing outcomes.[^tool-sandbox]
 
+See [research agent methods](research-agents.md) for precedents on research tasks, experiment loops, and result reproduction.
+
 ## Manuscript structure
 
 1. **Introduction** Define guide assignment, joint display order, and the application scope.

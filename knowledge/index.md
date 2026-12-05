@@ -13,6 +13,7 @@ description: Research context for testing the effect of human thinking framework
 * [Model comparison](models.md) - Specifies comparisons of compact models, stronger models, and reasoning effort.
 * [Evaluation and reproducibility](evaluation.md) - Describes scoring, scripted checks, and commands for running the benchmark.
 * [Benchmark methodology audit](methodology-audit.md) - Compares the runnable benchmark with published evaluation methods and defines the checks for a live study.
+* [Research agent methods](research-agents.md) - Reviews research agents and identifies precedents for local research cases and study automation.
 * [Paper plan](paper.md) - Connects the study design, related research, and experimental artifacts to a manuscript outline.
 
 # Records

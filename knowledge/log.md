@@ -5,6 +5,7 @@
 * **Research review** Compared the protocol with primary studies of reasoning prompts, skill organization, paired evaluation, and judge validity.
 * **Methods** Added objective scoring with citation-access checks, a controlled supplier approval case, case-family analysis, and partial results for provider request errors.
 * **Verification** Recorded the six-case workflow plans, regression tests, and support desk checks in the [runner snapshot](runner-snapshot.json).
+* **Research agents** Documented [research agent methods](research-agents.md) and their implications for fixed research cases and study automation.
 
 ## 2026-12-02
 
