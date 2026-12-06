@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-06
+
+* **Intelligence research** Reviewed Google DeepMind’s [intelligence-as-a-resource framing](intelligence-as-a-resource.md), audited the triage handoff, and specified a diagnostic for evidence transfer.
+
 ## 2026-12-05
 
 * **Research review** Compared the protocol with primary studies of reasoning prompts, skill organization, paired evaluation, and judge validity.

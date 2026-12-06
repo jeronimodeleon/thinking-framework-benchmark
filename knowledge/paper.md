@@ -47,6 +47,7 @@ The proposed contribution is a controlled test of assignments of a fixed pair of
 - ToolSandbox evaluates intermediate milestones and final state across valid trajectories. The support desk applies state-based scoring to simulated service and staffing outcomes.[^tool-sandbox]
 
 See [research agent methods](research-agents.md) for precedents on research tasks, experiment loops, and result reproduction.
+The [intelligence as a resource review](intelligence-as-a-resource.md) relates work on coordinated AI services to the benchmark's guide assignments and handoffs.
 
 ## Manuscript structure
 

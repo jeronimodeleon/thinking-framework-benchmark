@@ -48,6 +48,8 @@ Let G denote generic guidance and A and B two framework cards from the [framewor
 
 G is an active control written in the same format as the framework cards. The stage-assignment contrast estimates the effect of exchanging guides across workflow roles. The joint contrast varies the display order within a stage. In the joint conditions the final stage receives common instructions and handoffs. Parallel work uses three guide presentations under staged delivery and four under joint delivery. The delivery contrast therefore incorporates the access and exposure differences between policies.[^runner-snapshot][^prompt-order][^skills-organization]
 
+The [intelligence as a resource review](intelligence-as-a-resource.md) specifies a handoff diagnostic for the stage-assignment contrast on the triage cases.
+
 The runner estimates each direction's interaction on the chosen score scale. The interaction for A → B is `AB - AG - GB + GG`. Its reverse is `BA - BG - GA + GG`. These contrasts use matched arms for each case and repeat. A difference between interactions removes additive stage effects on that scale. The [methodology audit](methodology-audit.md) gives the interpretation and remaining confirmation requirements.[^runner-snapshot]
 
 ## Executable workflow plans
