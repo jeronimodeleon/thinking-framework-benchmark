@@ -1,5 +1,17 @@
 # Bundle history
 
+## 2026-12-06
+
+* **Intelligence research** Reviewed Google DeepMind’s [intelligence-as-a-resource framing](intelligence-as-a-resource.md), audited the triage handoff, and specified a diagnostic for evidence transfer.
+
+## 2026-12-05
+
+* **Research review** Compared the protocol with primary studies of reasoning prompts, skill organization, paired evaluation, and judge validity.
+* **Methods** Added objective scoring with citation-access checks, a controlled supplier approval case, case-family analysis, and partial results for provider request errors.
+* **Verification** Recorded the six-case workflow plans, regression tests, and support desk checks in the [runner snapshot](runner-snapshot.json).
+* **Research agents** Documented [research agent methods](research-agents.md) and their implications for fixed research cases and study automation.
+* **Research fixture** Added a matched replication threshold case family with shortlist scoring and plans restricted to the arms required by a comparison.
+
 ## 2026-12-02
 
 * **Run instructions** Added the Python requirement, provider environment variable names, and a matching single-case plan command to the [evaluation playbook](evaluation.md).

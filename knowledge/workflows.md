@@ -4,7 +4,7 @@ title: Business workflow suite
 description: Describes the implemented workflow cases and ten proposed business scenarios.
 status: draft
 tags: [scenarios, business-workflows, agent-orchestration]
-generated: { by: "codex/gpt-6", at: "2026-12-01T15:02:44Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
 sources:
   - id: runner-snapshot
     resource: /runner-snapshot.json
@@ -31,11 +31,14 @@ The benchmark exercises decisions within actual agent workflows. Each case uses 
 | --- | --- | --- |
 | `investment-screen` | Sequence | An analyst passes notes to a final decision maker, who selects an eligible fictional company or defers. |
 | `supplier-certificate` | Specialist handoff | The routing agent picks the specialist who can check an unresolved certificate. |
+| `supplier-certificate-current` | Specialist handoff | The same documentation route yields a current certificate, which makes approval appropriate. |
 | `supplier-delivery` | Specialist handoff | The delivery date is unresolved instead, so the logistics specialist has the controlling evidence. |
 | `vendor-research` | Parallel research and synthesis | Two workers read different sources and the final agent reconciles eligibility and price. |
 | `bookstore-idea` | Draft, critique, and revision | The agent formulates two offers, receives a critique, and proposes a measurable pilot within the founder's limits. |
 
-The separate support desk simulator has eight cases in four base groups. They exercise routing defects, demand surges, faster or slower audits, and a cosmetic rename. The simulator advances after the final intervention and scores service and staffing outcomes. The [evaluation playbook](evaluation.md) gives the measures.[^runner-snapshot]
+The three supplier cases share one base family. The separate support desk simulator has eight cases in four base groups. They exercise routing defects, demand surges, faster or slower audits, and a cosmetic rename. The simulator advances after the final intervention and scores service and staffing outcomes. The [evaluation playbook](evaluation.md) gives the measures.[^runner-snapshot]
+
+The optional research split reuses parallel research and synthesis. Its two triage cases share a base family and differ in one replication result. The final agent returns an eligible shortlist and a rollout decision. The [research agent review](research-agents.md) describes the fixture and its diagnostic use.[^runner-snapshot]
 
 ## Proposed business coverage
 
