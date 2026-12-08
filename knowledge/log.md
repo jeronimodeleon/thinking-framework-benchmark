@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-08
+
+* **Research review** Synthesized four independent reviews of the Krier preprint, reproduced handoff and partial-run failure modes, and documented [prioritized benchmark updates](intelligence-review.md).
+
 ## 2026-12-06
 
 * **Intelligence research** Reviewed Google DeepMind’s [intelligence-as-a-resource framing](intelligence-as-a-resource.md), audited the triage handoff, and specified a diagnostic for evidence transfer.

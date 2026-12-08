@@ -15,6 +15,7 @@ description: Research context for testing the effect of human thinking framework
 * [Benchmark methodology audit](methodology-audit.md) - Compares the runnable benchmark with published evaluation methods and defines the checks for a live study.
 * [Research agent methods](research-agents.md) - Reviews research agents and identifies precedents for local research cases and study automation.
 * [Intelligence as a resource](intelligence-as-a-resource.md) - Relates Google DeepMind’s intelligence research to guide assignment and evidence handoffs.
+* [Research updates from Intelligence as a Resource](intelligence-review.md) - Synthesizes four reviews of Krier’s preprint into prioritized benchmark updates and experiments.
 * [Paper plan](paper.md) - Connects the study design, related research, and experimental artifacts to a manuscript outline.
 
 # Records

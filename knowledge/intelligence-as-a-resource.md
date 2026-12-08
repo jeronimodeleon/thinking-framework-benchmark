@@ -46,6 +46,8 @@ Code the handoff from the saved notes using the case reference and with conditio
 
 If the pilot finds recurring omissions, an additional matched replay can supply the correct replication fact in a standardized note while preserving the remaining inputs. That intervention estimates the effect of supplying the fact in the selected workflow. Treat these two threshold variants as one diagnostic family. Estimate differences on new independent families before making broader claims, and report the resulting profile of decisions, citations, and handoffs. Burnell et al. motivate targeted, held-out measurements and explicit uncertainty for claims about capabilities.[^cognitive-profile][^snapshot]
 
+The [research updates](intelligence-review.md) give the four-review synthesis, acceptance checks, and call budgets.
+
 [^resource-paper]: [Intelligence as a Resource, arXiv v1](https://arxiv.org/html/2612.04545v1), especially sections 1.2 and 4.4.
 [^patchwork]: [Patchwork AGI: a safety framework](https://www.nature.com/articles/s41467-026-79141-0).
 [^organization]: [Organizing Intelligence](https://arxiv.org/abs/2611.05417).
