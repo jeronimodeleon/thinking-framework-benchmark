@@ -33,11 +33,15 @@ Four independent AI reviews examined the full arXiv v1 preprint and the benchmar
 
 The guide-placement study holds model configuration, case, initial evidence, role instructions, workflow, permitted actions, and call budget fixed. Its estimates apply to these specified roles and guide texts. Observable notes and choices support claims about evidence transfer and performance. Claims about the model's internal mechanisms or large-scale collective capability require different evidence.[^krier][^cognitive]
 
-## Findings verified on the current runner
+## Findings verified before implementation
 
 - **Evidence transfer.** For the below-threshold triage variant, a scripted correct response passed the current objective check with four different R2 notes. The notes supplied the correct value, acknowledged the source only, supplied the wrong value, or contained conflicting values. The final stage receives worker notes with an empty original evidence packet. Citation access is computed over the union of sources seen in the workflow.[^runner][^cases]
 - **Partial traces.** A scripted request error in the first parallel worker left the successful sibling's call out of the saved trace. A scripted judge request error preserved the first completed candidate and stopped the other three scheduled candidates. These are observable failure modes to cover before large runs.[^runner]
 - **Focal schedule.** The current research split contains two variants of one case family. A stage-assignment plan produces four trajectories and 12 planned candidate calls per repeat. The existing runner saves its plan, input and source hashes, candidate timing, outcomes, and matched coverage.[^runner][^snapshot]
+
+## Implemented pilot
+
+The runner records each stage request and response, checkpoints parallel workers independently, and grades saved candidates in a separate pass. The triage pilot scores success across both variants and exports a blinded handoff packet with six calibration examples. Controlled replay uses the saved final request for each context and varies the presence of the R2 gain in a standardized note. A versioned local case file can supply independent confirmation families. Scripted checks establish the scoring and recovery behavior. The first live pilot and confirmation remain to be run. [Evaluation playbook](evaluation.md), [Experiment design](experiment.md), [Runner snapshot](runner-snapshot.json)
 
 ## First pilot
 
@@ -77,7 +81,7 @@ The guide-placement study holds model configuration, case, initial evidence, rol
 | Pair versus same-card repeats or staged versus joint | 8 | 24 |
 | Full focal plan | 22 | 66 |
 
-These plans are executable with the existing runner. The optional final-answer judge adds one call per completed trajectory. A proposed final-only replay of all four saved stage-assignment contexts needs two calls per context, one for each standardized note. That adds eight calls per repeat, for 20 candidate calls including the initial pilot. Perform the initial note coding on the original traces. Version any required structured note or new workflow role and apply it to every arm in its comparison.[^runner][^snapshot]
+The optional final-answer judge adds one call per completed trajectory. Final-only replay of all four eligible stage-assignment contexts uses two calls per context, one for each standardized note. The combined plan uses up to 20 candidate calls per repeat. Handoff coding uses the original received notes. Version any required structured note or new workflow role and apply it to every arm in its comparison.[^snapshot]
 
 [^krier]: [Intelligence as a Resource, arXiv v1](https://arxiv.org/html/2612.04545v1).
 [^cooperbench]: [CooperBench](https://arxiv.org/abs/2601.13295).

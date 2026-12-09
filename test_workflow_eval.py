@@ -179,7 +179,8 @@ class WorkflowAnalysisTests(unittest.TestCase):
             raise ModelRequestError("Simulated judge transport failure.")
 
         results = evaluate(plan, cases, cards, scripted_reply, judge)
-        self.assertEqual(len(results), 1)
+        self.assertEqual(len(results), len(plan["trials"]))
+        self.assertTrue(all(row["status"] == "completed" for row in results))
         self.assertEqual(results[0]["status"], "completed")
         self.assertIn("answer", results[0])
         self.assertIn("objective", results[0])

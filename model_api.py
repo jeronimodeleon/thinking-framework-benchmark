@@ -15,9 +15,22 @@ ANTHROPIC_API_VERSION = "2026-10-21"
 class ModelOutputError(ValueError):
     """A completed model call did not provide the requested object."""
 
+    def __init__(self, message, *, metadata=None, raw_output=None):
+        super().__init__(message)
+        self.metadata = metadata
+        self.raw_output = raw_output
+
 
 class ModelRequestError(RuntimeError):
     """The provider request failed before a model output could be graded."""
+
+
+class ModelReply(dict):
+    """Keep provider metadata outside the structured response."""
+
+    def __init__(self, value, metadata):
+        super().__init__(value)
+        self.metadata = metadata
 
 
 def object_schema(properties):
@@ -25,7 +38,13 @@ def object_schema(properties):
             "additionalProperties": False}
 
 
+def render_input(payload):
+    return json.dumps(payload, ensure_ascii=False)
+
+
 def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
+    if max_tokens < 1:
+        raise ValueError("The output token limit must be positive.")
     provider, separator, model = spec.partition(":")
     if not separator or provider not in {"openai", "anthropic"} or not model.strip():
         raise ValueError("Specify a model as openai:MODEL_ID or anthropic:MODEL_ID.")
@@ -37,7 +56,7 @@ def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
 
     def complete(payload, properties):
         schema = object_schema(properties)
-        content = json.dumps(payload, ensure_ascii=False)
+        content = render_input(payload)
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if provider == "openai":
             url = "https://api.openai.com/v1/responses"
@@ -67,17 +86,25 @@ def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
         if not isinstance(result, dict):
             raise ModelRequestError(f"{provider} returned an invalid response envelope for {model}.")
 
+        metadata = {
+            "provider": provider, "model": result.get("model"), "response_id": result.get("id"),
+            "usage": result.get("usage"), "status": result.get("status"),
+            "stop_reason": result.get("stop_reason") or (result.get("incomplete_details") or {}).get("reason"),
+        }
         if provider == "openai":
             parts = [part for item in result.get("output", []) if item.get("type") == "message"
                      for part in item.get("content", []) if part.get("type") == "output_text"]
         else:
             parts = [part for part in result.get("content", []) if part.get("type") == "text"]
+        output = "".join(part.get("text", "") for part in parts)
         try:
-            reply = json.loads("".join(part.get("text", "") for part in parts))
+            reply = json.loads(output)
         except ValueError as error:
-            raise ModelOutputError(f"{provider} did not return complete JSON for {model}.") from error
+            raise ModelOutputError(f"{provider} did not return complete JSON for {model}.",
+                                   metadata=metadata, raw_output=output) from error
         if not isinstance(reply, dict):
-            raise ModelOutputError("The model must return a JSON object.")
-        return reply
+            raise ModelOutputError("The model must return a JSON object.",
+                                   metadata=metadata, raw_output=output)
+        return ModelReply(reply, metadata)
 
     return complete

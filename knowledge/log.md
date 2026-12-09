@@ -3,6 +3,7 @@
 ## 2026-12-08
 
 * **Research review** Synthesized four independent reviews of the Krier preprint, reproduced handoff and partial-run failure modes, and documented [prioritized benchmark updates](intelligence-review.md).
+* **Pilot implementation** Added paired-variant scoring, blind handoff annotation and calibration, controlled final-stage replay, durable stage attempts, and independent judge recovery. Recorded offline verification in the [runner snapshot](runner-snapshot.json).
 
 ## 2026-12-06
 

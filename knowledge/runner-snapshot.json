@@ -1,24 +1,28 @@
 {
-  "recorded_at": "2026-12-05T18:58:04Z",
+  "recorded_at": "2026-12-09T00:01:16Z",
   "source_paths_are_relative_to": "benchmark project root",
   "source_sha256": {
-    "workflow_eval.py": "08e1907a70651f860f387699ba8b270188e48239bc06807a60d1199806553941",
-    "model_api.py": "2f901e6eb4192e85aaad3643f980c9e4c24d23992a039cb7b827978fa90426c2",
+    "workflow_eval.py": "547a06ebee3e8446b8a2f0a94450568acb7ea44d91abbd1768be0d1ab8683e98",
+    "model_api.py": "7ff436af61a918cda661aea8fc79d0d6fad416cdeb1620e12af40da3943fbb76",
     "benchmark.py": "22584d4ef97ea6d286b8937d1d55e074ba91f0298286bfe71e3b9b7c4f17568d",
     "simulator.py": "bfcc8a83640474eb900da65ed170163af2f4f87852a4debedc060a5afa0b646c",
     "report.py": "30b10cfb48a209127a2e6c9b0acd870f02c1cd45c57b1947bb048a08563ed018",
     "data/frameworks.json": "ca6565d835bc3955c30ff925f78b1d0189f490eef5a919f3e623fc08670874f1",
     "data/study.json": "68263565dd59b455e986a29b76fc03442ee470e30d7e27e61623190cdc184b72",
-    "data/workflow_cases.json": "b19c98a9fade0333bece748e8df01fed04276e7331b7db5497f60d14b5cd934d",
+    "data/workflow_cases.json": "9e8e506c37755138001fd8b7cb8490f939e8634a5687ad7d24bd3d544301d453",
     "data/scenarios.json": "36325b34eb37d3fe5f3f39db8da0839d3a865d7c2c57139895ba99510d3eeba0",
-    "README.md": "1c81f64a1cb82dcaf5ac7a0201b6783dab24582ecd7dc7deb1f556cb4c90d124",
-    "PROTOCOL.md": "33c8e54c28147971f5de0141b3856eec9989b8516de62d1a10ea226502eb2e5b",
+    "README.md": "511de8d8f980193c5227ece620d30908cf42d71946657d4063ca6437c8f1d496",
+    "PROTOCOL.md": "3d95eac05725ad419f613f267cfbfc9dd4d32925a5264eb6d15f812a1b951912",
     "PAPER_OUTLINE.md": "43bb5d6494a438dde80260bb9a5a50567ce5af68fb62d96f31ea3b5090b208c7",
     "raw_materials/idea_sparse.md": "7990ce8133a3604590c58c7cfa5374cb782eafbf4eb7384376d7088a9f68f3d5",
     "raw_materials/experimental_log.md": "aade63cfa5e5f2dd380214231403ae94475cccb3a53f1a666cc134fefa1234e9",
     "AGENTS.md": "d988f22a942aa9c72396aef06dc27fa27da28596653bde49a9463ebf3197c2eb",
-    "workflow_analysis.py": "8a464a89b55a76226a1ab83a5b03cd6e30733417a752731ad0e2461c2224a9bd",
-    "test_workflow_eval.py": "5593966e7279e153f43d8a6ccc8e99c26136479cb895351b6a70cb8418941c7c"
+    "workflow_analysis.py": "86faa2c8e68ed84b1e917a91c49e14137d213c63dd738128a2e8367010535607",
+    "test_workflow_eval.py": "290a3b89df573278b9cfa0797022ef4a7c88cbabb6b61b6492692408442dd551",
+    "workflow_runtime.py": "c2fa0e667363584af5f1f305f701a9fe252fec88916b3af43de1e56b280696f8",
+    "workflow_diagnostics.py": "ae5ac23ad66feec09d5b13634b709e1e989f875b2818c8d2f87f36c7a1d407ff",
+    "test_workflow_pilot.py": "e06f08bea634bdb4e595baea747d37a2ef9760f3d5ac2f9b2bc8e4e329fe0bc1",
+    "data/handoff_calibration.json": "3d301ce064ccaf6b27530e27af81e1f01ee52c03d9929a8e175ce353fa66023d"
   },
   "workflow_plans": {
     "quick": {
@@ -354,7 +358,7 @@
       "-m",
       "unittest"
     ],
-    "passed": 11,
+    "passed": 20,
     "exit_code": 0
   },
   "research_plans": {
@@ -417,5 +421,26 @@
       }
     }
   },
-  "workflow_reports_replayed": true
+  "workflow_reports_replayed": true,
+  "triage_pilot_verification": {
+    "purpose": "scripted verification",
+    "run_artifact_version": "0.4",
+    "trajectories": 4,
+    "independent_case_families": 1,
+    "candidate_attempts": 12,
+    "scripted_judge_attempts": 4,
+    "blind_handoffs": 4,
+    "calibration_items": 6,
+    "replay_attempts": 8,
+    "completed_replay_pairs": 4,
+    "prior_revision_for_prompt_check": "a3a829287d05e367e9378c29841298852cd0d436",
+    "unchanged_focal_trajectories": 88,
+    "recovery_checks": [
+      "Successful parallel sibling retained in both failure orders",
+      "Abrupt process exit followed by final-stage recovery",
+      "Independent judge failure and recovery with preserved candidates",
+      "Frozen replay continued after provider request error"
+    ],
+    "provider_measurement_check": "Mocked OpenAI and Anthropic response envelopes"
+  }
 }

@@ -3,23 +3,37 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
-from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
 from random import Random
 from statistics import fmean
 from time import perf_counter
+from uuid import uuid4
 
 from benchmark import DEFAULT_SEED, GENERIC, ROOT, conditions_for
 from model_api import (
     ANTHROPIC_API_VERSION, DEFAULT_OUTPUT_TOKENS, REQUEST_TIMEOUT_SECONDS,
     ModelOutputError, ModelRequestError, make_client, object_schema,
 )
-from workflow_analysis import comparison_plan, summarize_trials
+from workflow_analysis import comparison_plan, score_findings, summarize_trials, trial_key
+from workflow_diagnostics import add_commands, run_diagnostic, validate_handoff_probe
+from workflow_runtime import (
+    attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now,
+)
 
 
-WORKFLOW_CALLS = {"sequence": 2, "handoff": 2, "parallel": 3, "review": 3}
+RUN_VERSION = "0.4"
+RUN_SOURCES = (
+    "workflow_eval.py", "workflow_analysis.py", "workflow_diagnostics.py",
+    "workflow_runtime.py", "model_api.py", "benchmark.py",
+)
+WORKFLOW_STAGES = {
+    "sequence": ("analyst", "final"),
+    "handoff": ("router", "final"),
+    "parallel": ("worker_1", "worker_2", "final"),
+    "review": ("analyst", "reviewer", "final"),
+}
 STRING = {"type": "string"}
 DEFAULT_PAIR = ("first_principles", "inversion")
 DEFAULT_SPLIT = "development"
@@ -51,7 +65,8 @@ def validate_outcome(case):
 def study_inputs(args):
     inputs, fingerprints = {}, {}
     for name in ("frameworks", "study", "workflow_cases"):
-        raw = (ROOT / "data" / f"{name}.json").read_bytes()
+        path = getattr(args, "case_file", None) if name == "workflow_cases" else None
+        raw = (path or ROOT / "data" / f"{name}.json").read_bytes()
         inputs[name] = json.loads(raw)
         fingerprints[name] = sha256(raw).hexdigest()
     cards = inputs["frameworks"]["cards"]
@@ -77,7 +92,7 @@ def study_inputs(args):
         split = case.setdefault("split", DEFAULT_SPLIT)
         if splits.setdefault(family, split) != split:
             raise ValueError(f"Variants of {family} must stay in one split.")
-        if case["workflow"] not in WORKFLOW_CALLS or not case["rubric"]:
+        if case["workflow"] not in WORKFLOW_STAGES or not case["rubric"]:
             raise ValueError(f"Define a supported workflow and rubric for {case['id']}.")
         if case["workflow"] == "parallel" and len(case["evidence"]) != 2:
             raise ValueError(f"Parallel case {case['id']} needs exactly two evidence records.")
@@ -85,6 +100,8 @@ def study_inputs(args):
             raise ValueError(f"Unknown expected specialist for {case['id']}.")
         if "outcome" in case:
             validate_outcome(case)
+        if "handoff_probe" in case:
+            validate_handoff_probe(case)
 
     split = getattr(args, "split", DEFAULT_SPLIT)
     cases = {case_id: case for case_id, case in cases.items() if case["split"] == split}
@@ -114,31 +131,20 @@ def make_plan(cases, conditions, args):
         "seed": args.seed,
         "repeats": args.repeats,
         "cases": {case_id: case["workflow"] for case_id, case in cases.items()},
+        "stage_slots": {case_id: list(WORKFLOW_STAGES[case["workflow"]]) for case_id, case in cases.items()},
         "case_families": {case_id: case.get("base_case", case_id) for case_id, case in cases.items()},
         "objective_cases": [case_id for case_id, case in cases.items() if "outcome" in case],
         "conditions": conditions,
         "contrasts": contrasts,
         "trials": [{"case": case, "condition": condition, "repeat": repeat}
                    for case, condition, repeat in assignments],
-        "candidate_calls": sum(WORKFLOW_CALLS[case["workflow"]] for case in cases.values())
+        "candidate_calls": sum(len(WORKFLOW_STAGES[case["workflow"]]) for case in cases.values())
                            * len(conditions) * args.repeats,
         "judge_calls_if_enabled": len(assignments),
     }
 
 
-def score_findings(reported, reference):
-    selected, eligible = set(reported), set(reference)
-    correct = len(selected & eligible)
-    return {
-        "precision": correct / len(selected) if selected else None,
-        "recall": correct / len(eligible) if eligible else None,
-        "extra_ids": sorted(selected - eligible),
-        "missing_ids": sorted(eligible - selected),
-        "exact_match": selected == eligible,
-    }
-
-
-def run_case(case, condition, cards, complete):
+def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullcontext):
     first, second = condition["guides"]
     workflow = case["workflow"]
     trace = []
@@ -146,8 +152,10 @@ def run_case(case, condition, cards, complete):
     evidence = case["evidence"]
     outcome = case.get("outcome")
     score_eligible_findings = outcome is not None and "eligible_findings" in outcome
+    if stages is None:
+        stages = {slot: [] for slot in WORKFLOW_STAGES[workflow]}
 
-    def step(stage, instruction, guide_ids, sources, handoffs=(), routes=None, final=False):
+    def step(slot, stage, instruction, guide_ids, sources, handoffs=(), routes=None):
         request = {
             "stage": stage,
             "instruction": instruction + " Use any supplied guide where relevant. "
@@ -161,39 +169,29 @@ def run_case(case, condition, cards, complete):
         if routes:
             request["available_specialists"] = routes
             properties["route"] = {"type": "string", "enum": list(routes)}
-        if final and outcome:
+        if slot == "final" and outcome:
             request["instruction"] += (" Select a decision from the listed options and return the IDs of "
                                        "its supporting evidence in citations.")
             request["decision_options"] = outcome["choices"]
             properties["decision"] = {"type": "string", "enum": outcome["choices"]}
             properties["citations"] = {"type": "array", "items": STRING}
-        if final and score_eligible_findings:
+        if slot == "final" and score_eligible_findings:
             request["instruction"] += " List the IDs that meet the task criteria in findings."
             properties["findings"] = {"type": "array", "items": STRING}
-        reply = complete(request, properties)
-        answer = reply.get("answer")
-        if not isinstance(answer, str) or not answer.strip():
-            raise ModelOutputError(f"The {stage} step must return a nonempty answer.")
-        event = {"stage": stage, "guides": guide_ids, "evidence_ids": [item["id"] for item in sources],
-                 "answer": answer}
-        if routes:
-            choice = reply.get("route")
-            if not isinstance(choice, str) or choice not in routes:
-                raise ModelOutputError("The handoff must select an available specialist.")
-            event["route"] = choice
-        if final and outcome:
-            citations, decision = reply.get("citations"), reply.get("decision")
-            if (decision not in outcome["choices"] or not isinstance(citations, list)
-                    or any(not isinstance(citation, str) for citation in citations)):
-                raise ModelOutputError("The final response must provide a decision and a list of citation IDs.")
-            event.update(decision=decision, citations=citations)
-        if final and score_eligible_findings:
-            findings = reply.get("findings")
-            if (not isinstance(findings, list)
-                    or any(not isinstance(item, str) or not item.strip() for item in findings)):
-                raise ModelOutputError("The final response must provide a list of finding IDs.")
-            event["findings"] = findings
-        return event
+        return recorded_call(
+            complete, request, properties, lambda reply: decode_answer(reply, properties),
+            stages[slot], checkpoint, guides=guide_ids, evidence_ids=[item["id"] for item in sources],
+        )
+
+    def collect(*attempts):
+        for attempt in attempts:
+            if attempt["status"] == "completed":
+                trace.append({"stage": attempt["request"]["stage"], "guides": attempt["guides"],
+                              "evidence_ids": attempt["evidence_ids"], **attempt["output"]})
+        for status, error_type in (("request_error", ModelRequestError), ("invalid_output", ModelOutputError)):
+            for attempt in attempts:
+                if attempt["status"] == status:
+                    raise error_type(attempt["error"])
 
     final_stage = "final"
     final_instruction = ("Produce the final response to the user's task using the available evidence "
@@ -201,10 +199,9 @@ def run_case(case, condition, cards, complete):
     try:
         if workflow == "handoff":
             routes = {name: details["description"] for name, details in case["routes"].items()}
-            router = step("router", "Choose the specialist who can resolve the key unknown. "
-                                    "Include a short handoff.", first, evidence, routes=routes)
-            trace.append(router)
-            selected = router["route"]
+            collect(step("router", "router", "Choose the specialist who can resolve the key unknown. "
+                         "Include a short handoff.", first, evidence, routes=routes))
+            selected = trace[-1]["route"]
             route_correct = selected == case["expected_route"]
             evidence = evidence + case["routes"][selected]["evidence"]
             final_stage = f"specialist:{selected}"
@@ -212,31 +209,32 @@ def run_case(case, condition, cards, complete):
         elif workflow == "parallel":
             with ThreadPoolExecutor(max_workers=2) as workers:
                 tasks = [
-                    workers.submit(step, f"researcher:{record['id']}",
+                    workers.submit(step, f"worker_{index}", f"researcher:{record['id']}",
                                    "Identify the decision-relevant facts from your assigned source. "
                                    "Include its evidence ID.", first, [record])
-                    for record in evidence
+                    for index, record in enumerate(evidence, start=1)
                 ]
-                for task in tasks:
-                    trace.append(task.result())
+                collect(*(task.result() for task in tasks))
             evidence = []
         else:
-            trace.append(step("analyst", "Give a provisional recommendation and the evidence behind it.",
-                              first, evidence))
+            collect(step("analyst", "analyst", "Give a provisional recommendation and the evidence behind it.",
+                         first, evidence))
             if workflow == "review":
-                trace.append(step("reviewer", "Identify the most important weakness in the proposal "
-                                              "and make one concrete suggestion for revision.",
-                                  [], evidence, trace))
+                collect(step("reviewer", "reviewer", "Identify the most important weakness in the proposal "
+                             "and make one concrete suggestion for revision.", [], evidence, trace))
                 final_instruction = "Revise the draft using the reviewer's feedback. " + final_instruction
-        trace.append(step(final_stage, final_instruction, second, evidence, trace, final=True))
+        collect(step("final", final_stage, final_instruction, second, evidence, trace))
     except ModelRequestError as error:
-        return {"status": "request_error", "error": str(error), "trace": trace, "route_correct": route_correct}
+        return {"status": "request_error", "error": str(error), "trace": trace,
+                "route_correct": route_correct, "stages": stages}
     except ModelOutputError as error:
-        invalid = {"status": "invalid_output", "error": str(error), "trace": trace, "route_correct": route_correct}
+        invalid = {"status": "invalid_output", "error": str(error), "trace": trace,
+                   "route_correct": route_correct, "stages": stages}
         if outcome:
             invalid["objective"] = {"passed": False}
         return invalid
-    result = {"status": "completed", "answer": trace[-1]["answer"], "trace": trace, "route_correct": route_correct}
+    result = {"status": "completed", "answer": trace[-1]["answer"], "trace": trace,
+              "route_correct": route_correct, "stages": stages}
     if outcome:
         final = trace[-1]
         observed = {source for event in trace for source in event["evidence_ids"]}
@@ -255,7 +253,7 @@ def run_case(case, condition, cards, complete):
     return result
 
 
-def judge_answer(case, answer, judge):
+def judge_answer(case, answer, judge, attempts, checkpoint):
     sources = list(case["evidence"])
     for specialist in case.get("routes", {}).values():
         sources.extend(specialist["evidence"])
@@ -270,14 +268,16 @@ def judge_answer(case, answer, judge):
         "rubric": criteria,
         "answer": answer,
     }
-    reply = judge(request, {"criteria": object_schema({key: {"type": "boolean"} for key in criteria}),
-                           "note": STRING})
-    marks = reply.get("criteria")
-    note = reply.get("note")
-    if (not isinstance(marks, dict) or marks.keys() != criteria.keys()
-            or any(type(mark) is not bool for mark in marks.values()) or not isinstance(note, str)):
-        raise ModelOutputError("The judge must grade each criterion as true or false and supply a note.")
-    return {"criteria": marks, "note": note, "score": fmean(marks.values())}
+    properties = {"criteria": object_schema({key: {"type": "boolean"} for key in criteria}), "note": STRING}
+
+    def decode(reply):
+        marks, note = reply.get("criteria"), reply.get("note")
+        if (not isinstance(marks, dict) or marks.keys() != criteria.keys()
+                or any(type(mark) is not bool for mark in marks.values()) or not isinstance(note, str)):
+            raise ModelOutputError("The judge must grade each criterion as true or false and supply a note.")
+        return {"criteria": marks, "note": note, "score": fmean(marks.values())}
+
+    return recorded_call(judge, request, properties, decode, attempts, checkpoint)
 
 
 def scripted_reply(request, properties):
@@ -295,31 +295,109 @@ def scripted_reply(request, properties):
     return reply
 
 
-def evaluate(plan, cases, cards, complete, judge):
-    results = []
+def grade_trials(cases, results, judge, checkpoint=nullcontext):
+    for trial in results:
+        if trial["status"] != "completed" or "grade" in trial or "judge_error" in trial:
+            continue
+        with checkpoint():
+            attempts = trial.setdefault("judge_attempts", [])
+        answer = trial["answer"]
+        if "decision" in trial:
+            fields = ("answer", "decision", "citations", "findings")
+            answer = {field: trial[field] for field in fields if field in trial}
+        attempt = judge_answer(cases[trial["case"]], answer, judge, attempts, checkpoint)
+        with checkpoint():
+            trial.pop("judge_request_error", None)
+            if attempt["status"] == "completed":
+                trial["grade"] = attempt["output"]
+            else:
+                key = "judge_error" if attempt["status"] == "invalid_output" else "judge_request_error"
+                trial[key] = attempt["error"]
+            trial["judge_seconds"] = sum(item.get("seconds", 0) for item in attempts)
+        if attempt["status"] == "request_error":
+            return attempt["error"]
+    return None
+
+
+def evaluate(plan, cases, cards, complete, judge, *, results=None, checkpoint=nullcontext):
+    if results is None:
+        results = []
+    previous = {trial_key(row): row for row in results}
     conditions = {condition["id"]: condition for condition in plan["conditions"]}
     for row in plan["trials"]:
-        started = perf_counter()
         case = cases[row["case"]]
-        trial = run_case(case, conditions[row["condition"]], cards, complete)
-        trial["candidate_seconds"] = perf_counter() - started
-        if judge and trial["status"] == "completed":
-            started = perf_counter()
-            answer = trial["answer"]
-            if "decision" in trial:
-                fields = ("answer", "decision", "citations", "findings")
-                answer = {field: trial[field] for field in fields if field in trial}
-            try:
-                trial["grade"] = judge_answer(case, answer, judge)
-            except ModelOutputError as error:
-                trial["judge_error"] = str(error)
-            except ModelRequestError as error:
-                trial["judge_request_error"] = str(error)
-            trial["judge_seconds"] = perf_counter() - started
-        results.append({**row, **trial})
-        if trial["status"] == "request_error" or "judge_request_error" in trial:
-            break
+        trial = previous.get(trial_key(row))
+        if trial is not None and trial["status"] in {"completed", "invalid_output"}:
+            continue
+        with checkpoint():
+            if trial is None:
+                trial = {**row, "trace": [], "route_correct": None,
+                         "stages": {slot: [] for slot in WORKFLOW_STAGES[case["workflow"]]}}
+                results.append(trial)
+            trial["status"] = "in_progress"
+            trial.pop("error", None)
+        started = perf_counter()
+        outcome = run_case(case, conditions[row["condition"]], cards, complete,
+                           stages=trial["stages"], checkpoint=checkpoint)
+        with checkpoint():
+            trial.update(outcome)
+            trial["candidate_seconds"] = trial.get("candidate_seconds", 0) + (perf_counter() - started)
+            if trial["status"] == "completed":
+                seconds = [attempts[-1]["seconds"] for attempts in trial["stages"].values()]
+                trial["critical_path_call_seconds"] = (
+                    max(seconds[:2]) + seconds[2] if case["workflow"] == "parallel" else sum(seconds)
+                )
+        if trial["status"] == "request_error":
+            return results
+    if judge:
+        grade_trials(cases, results, judge, checkpoint)
     return results
+
+
+def request_settings(max_tokens):
+    return {"output_token_limit": max_tokens, "timeout_seconds": REQUEST_TIMEOUT_SECONDS,
+            "anthropic_api_version": ANTHROPIC_API_VERSION}
+
+
+def finalize_run(run):
+    results = run["results"]
+    summaries, paired, contrasts = summarize_trials(run["plan"], results)
+    candidate_attempts = [attempt for row in results for attempts in row["stages"].values()
+                          for attempt in attempts]
+    judge_attempts = [attempt for row in results for attempt in row.get("judge_attempts", [])]
+    candidates_complete = (
+        len(results) == len(run["plan"]["trials"])
+        and all(row["status"] in {"completed", "invalid_output"} for row in results)
+    )
+    grades_complete = run["judge"] is None or all(
+        row["status"] != "completed" or "grade" in row or "judge_error" in row for row in results
+    )
+    run.update(
+        status="completed" if candidates_complete and grades_complete else "interrupted",
+        summary=summaries,
+        paired=paired,
+        contrasts=contrasts,
+        resources={"candidate": attempt_totals(candidate_attempts), "judge": attempt_totals(judge_attempts)},
+    )
+
+
+def load_run(path):
+    run = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(run, dict) or run.get("version") != RUN_VERSION or "case_references" not in run:
+        raise ValueError(f"Generate a workflow run with version {RUN_VERSION} to use this command.")
+    return run
+
+
+def grade_run(run, judge_spec, max_tokens, checkpoint, *, scripted=False):
+    settings = request_settings(max_tokens)
+    if run["judge"] is not None and (
+        run["judge"] != judge_spec or run["judge_request_settings"] != settings
+    ):
+        raise ValueError("Use the original judge model and output token limit to resume grading.")
+    judge = scripted_reply if scripted else make_client(judge_spec, max_tokens=max_tokens)
+    with checkpoint():
+        run.update(judge=judge_spec, judge_request_settings=settings, status="in_progress")
+    return grade_trials(run["case_references"], run["results"], judge, checkpoint)
 
 
 def main():
@@ -332,6 +410,7 @@ def main():
         sub.add_argument("--pair", nargs=2, metavar=("FIRST", "SECOND"))
         sub.add_argument("--case", action="append", help="Select one case. Repeat to select multiple.")
         sub.add_argument("--split", default=DEFAULT_SPLIT, help="Select a case split.")
+        sub.add_argument("--case-file", type=Path, help="Use a versioned local workflow case fixture.")
         sub.add_argument("--repeats", type=int, default=1)
         sub.add_argument("--seed", type=int, default=DEFAULT_SEED)
         if command != "plan":
@@ -339,9 +418,37 @@ def main():
         if command == "run":
             sub.add_argument("--model", required=True)
             sub.add_argument("--judge", help="Optional second model for rubric scoring.")
+            sub.add_argument("--max-output-tokens", type=int, default=DEFAULT_OUTPUT_TOKENS)
+            sub.add_argument("--judge-max-output-tokens", type=int, default=DEFAULT_OUTPUT_TOKENS)
+            sub.add_argument("--resume", action="store_true", help="Continue a run with the original settings.")
+    grade = commands.add_parser("grade", help="Grade completed candidates in a saved run.")
+    grade.add_argument("run", type=Path)
+    grade.add_argument("--judge", required=True)
+    grade.add_argument("--max-output-tokens", type=int, default=DEFAULT_OUTPUT_TOKENS)
+    add_commands(commands)
 
     args = parser.parse_args()
     try:
+        source_hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in RUN_SOURCES}
+        if args.command in {"handoffs", "replay"}:
+            run_diagnostic(args, load_run(args.run), source_hashes, make_client, scripted_reply)
+            return
+        if args.command == "grade":
+            with locked_artifact(args.run):
+                run = load_run(args.run)
+                if run["source_sha256"] != source_hashes:
+                    raise ValueError("Grade from the same source revision that created this run.")
+                checkpoint = checkpointer(args.run, run)
+                try:
+                    interrupted = grade_run(run, args.judge, args.max_output_tokens, checkpoint)
+                finally:
+                    with checkpoint():
+                        finalize_run(run)
+            if interrupted:
+                parser.exit(2, f"Grading interrupted. Saved candidates and grades to {args.run}. {interrupted}\n")
+            print(json.dumps({"status": run["status"], "summary": run["summary"]}, indent=2))
+            return
+
         cases, cards, conditions, pair, fingerprints = study_inputs(args)
         plan = make_plan(cases, conditions, args)
         if args.design != "screen":
@@ -350,41 +457,56 @@ def main():
             print(json.dumps(plan, indent=2))
             return
         demo = args.command == "demo"
-        complete = scripted_reply if demo else make_client(args.model)
-        judge = scripted_reply if demo else make_client(args.judge) if args.judge else None
-        sources = ("workflow_eval.py", "workflow_analysis.py", "model_api.py", "benchmark.py")
-        source_hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in sources}
-        with (args.output.open("x", encoding="utf-8") if args.output else nullcontext()) as file:
-            started_at = datetime.now(timezone.utc).isoformat()
-            results = evaluate(plan, cases, cards, complete, judge)
-            if demo and (len(results) != len(plan["trials"]) or
-                         any(row["status"] != "completed" or "grade" not in row for row in results)):
-                raise ValueError("A scripted trajectory or rubric check failed.")
-            summaries, paired, contrasts = summarize_trials(plan, results)
-            interrupted = results[-1].get("judge_request_error")
-            if results[-1]["status"] == "request_error":
-                interrupted = results[-1]["error"]
-            output = {"version": "0.3", "purpose": "scripted verification" if demo else "model evaluation",
-                      "status": "interrupted" if interrupted else "completed",
-                      "started_at": started_at, "source_sha256": source_hashes,
-                      "model": "scripted" if demo else args.model, "judge": "scripted" if demo else args.judge,
-                      "input_sha256": fingerprints, "plan": plan, "summary": summaries,
-                      "paired": paired, "contrasts": contrasts, "results": results}
-            if not demo:
-                output["request_settings"] = {"output_token_limit": DEFAULT_OUTPUT_TOKENS,
-                                              "timeout_seconds": REQUEST_TIMEOUT_SECONDS,
-                                              "anthropic_api_version": ANTHROPIC_API_VERSION}
-            if file is not None:
-                json.dump(output, file, ensure_ascii=False, indent=2)
-                file.write("\n")
+        max_tokens = DEFAULT_OUTPUT_TOKENS if demo else args.max_output_tokens
+        definition = {
+            "version": RUN_VERSION, "purpose": "scripted verification" if demo else "model evaluation",
+            "source_sha256": source_hashes, "model": "scripted" if demo else args.model,
+            "input_sha256": fingerprints, "plan": plan, "request_settings": request_settings(max_tokens),
+            "case_references": cases,
+        }
+        with locked_artifact(args.output):
+            if not demo and args.resume:
+                run = load_run(args.output)
+                if any(run.get(key) != value for key, value in definition.items()):
+                    raise ValueError("Resume with the original code, cases, plan, model, and request limit.")
+            else:
+                if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+                    raise ValueError(f"{args.output} already exists. Choose another output or use --resume.")
+                run = {**definition, "id": uuid4().hex, "status": "in_progress", "started_at": utc_now(),
+                       "judge": None, "results": []}
+            checkpoint = checkpointer(args.output, run)
+            complete = scripted_reply if demo else make_client(args.model, max_tokens=max_tokens)
+            with checkpoint():
+                run["status"] = "in_progress"
+                for key in ("summary", "paired", "contrasts", "resources"):
+                    run.pop(key, None)
+            try:
+                results = evaluate(plan, cases, cards, complete, None, results=run["results"], checkpoint=checkpoint)
+                interrupted = results[-1]["error"] if results[-1]["status"] == "request_error" else None
+                if interrupted is None and (demo or args.judge):
+                    interrupted = grade_run(
+                        run, "scripted" if demo else args.judge,
+                        DEFAULT_OUTPUT_TOKENS if demo else args.judge_max_output_tokens, checkpoint, scripted=demo,
+                    )
+                if demo and (len(results) != len(plan["trials"]) or
+                             any(row["status"] != "completed" or "grade" not in row for row in results)):
+                    raise ValueError("A scripted trajectory or rubric check failed.")
+            finally:
+                with checkpoint():
+                    finalize_run(run)
         if interrupted:
             parser.exit(2, f"Workflow evaluation interrupted. Saved attempted trials to {args.output}. {interrupted}\n")
         if demo:
             workflow_count = len(set(plan["cases"].values()))
             print(f"Verified {len(results)} scripted trajectories across {workflow_count} workflow types.")
         else:
-            print(json.dumps({"purpose": output["purpose"], "trials": len(results),
-                              "summary": summaries, "paired": paired, "contrast_count": len(contrasts)}, indent=2))
+            print(json.dumps({"status": run["status"], "purpose": run["purpose"],
+                              "trials": len(results), "summary": run["summary"],
+                              "paired": run["paired"], "contrast_count": len(run["contrasts"])}, indent=2))
+    except KeyboardInterrupt:
+        path = args.run if args.command == "grade" else getattr(args, "output", None)
+        checkpoint_note = f" Saved checkpoints are in {path}." if path and path.is_file() else ""
+        parser.exit(130, f"Workflow evaluation interrupted.{checkpoint_note}\n")
     except KeyError as error:
         parser.exit(2, f"Unknown case or missing fixture field {error}.\n")
     except (OSError, ValueError, RuntimeError) as error:

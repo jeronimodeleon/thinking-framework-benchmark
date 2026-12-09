@@ -1,0 +1,368 @@
+"""Measure received handoffs and replay the final decision with a controlled fact."""
+
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+from random import Random
+import re
+
+from benchmark import ROOT
+from workflow_analysis import matched_effect, score_findings, trial_key
+from workflow_runtime import (
+    attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now, write_artifact,
+)
+
+
+LABELS = ("correct", "missing", "wrong", "conflicting")
+RECEIVED_STATUSES = {"completed", "invalid_output"}
+HANDOFF_INSTRUCTIONS = (
+    "Compare the received notes with the reference fact. "
+    "Label correct when the notes convey its source, finding, metric, direction, value, and unit "
+    "without a conflicting claim. Label missing when the result or a required detail is absent, "
+    "including notes that only mention the record or threshold. "
+    "Label wrong when a reported result misstates any of those details. "
+    "Label conflicting when the notes report incompatible results for the same replication. "
+    "The worker's stage label may identify the source when the note does not claim another source. "
+    "An initial trial and an independent replication are distinct observations."
+)
+
+
+def validate_handoff_probe(case):
+    probe = case["handoff_probe"]
+    if case["workflow"] != "parallel" or "eligible_findings" not in case.get("outcome", {}):
+        raise ValueError("A replay fixture needs a parallel case with finding scores.")
+    sources = {record["id"]: record["text"] for record in case["evidence"]}
+    replay = probe["replay"]
+    present, omitted = replay["present_excerpt"], replay["omitted_excerpt"]
+    if (not probe["reference"].strip() or not probe["finding_id"].strip()
+            or probe["source_id"] not in sources
+            or not omitted or not present.startswith(omitted) or present == omitted
+            or sources[probe["source_id"]].count(present) != 1):
+        raise ValueError(f"Define a unique removable fact in {case['id']}.")
+    outcome = replay["without_fact"]
+    findings = outcome["eligible_findings"]
+    if (outcome["decision"] not in case["outcome"]["choices"]
+            or not isinstance(findings, list) or any(not isinstance(item, str) for item in findings)
+            or len(findings) != len(set(findings)) or probe["finding_id"] in findings):
+        raise ValueError(f"Define the decision and eligible findings without the fact in {case['id']}.")
+
+
+def final_attempt(result):
+    attempts = result.get("stages", {}).get("final", [])
+    if attempts and attempts[-1]["status"] in RECEIVED_STATUSES:
+        return attempts[-1]
+    return None
+
+
+def probe_trials(run):
+    results = {trial_key(row): row for row in run["results"]}
+    for row in run["plan"]["trials"]:
+        case = run["case_references"][row["case"]]
+        if "handoff_probe" in case:
+            yield row, case, results.get(trial_key(row), {})
+
+
+def blind_id(run_id, key):
+    return sha256(json.dumps([run_id, key], ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
+
+
+def handoff_packet(run):
+    items, targets = [], {}
+    for row, case, result in probe_trials(run):
+        probe = case["handoff_probe"]
+        source = probe["source_id"]
+        slot = next(f"worker_{index}" for index, record in enumerate(case["evidence"], start=1)
+                    if record["id"] == source)
+        worker = result.get("stages", {}).get(slot, [])
+        attempt = final_attempt(result)
+        key = blind_id(run["id"], trial_key(row))
+        targets[key] = {**row, "case_family": case["base_case"], "source_stage": f"researcher:{source}",
+                        "source_note_returned": bool(worker and worker[-1]["status"] == "completed"),
+                        "available": attempt is not None, "objective": result.get("objective", {}).get("passed")}
+        if attempt is not None:
+            items.append({"id": key, "reference": probe["reference"],
+                          "handoffs": attempt["request"]["handoffs"], "label": None})
+    if not targets:
+        raise ValueError("This run has no cases with handoff probes.")
+    raw = (ROOT / "data" / "handoff_calibration.json").read_bytes()
+    examples = json.loads(raw)
+    calibration_hash = sha256(raw).hexdigest()
+    truth = {}
+    for index, example in enumerate(examples["examples"]):
+        key = blind_id(run["id"], ["calibration", calibration_hash, index])
+        handoffs = [
+            {"stage": "researcher:R1", "answer": "R1: T12's randomized initial trial gained six percentage points."},
+            {"stage": "researcher:R2", "answer": example["answer"]},
+        ]
+        items.append({"id": key, "reference": examples["reference"], "handoffs": handoffs, "label": None})
+        truth[key] = example["label"]
+    packet = {"version": "1", "calibration_sha256": calibration_hash, "instructions": HANDOFF_INSTRUCTIONS,
+              "items": sorted(items, key=lambda item: item["id"])}
+    return packet, targets, truth
+
+
+def summarize_handoffs(run, packet, targets, truth, submitted):
+    items = {item["id"]: item for item in packet["items"]}
+    labels = {}
+    if not isinstance(submitted, dict) or any(
+        submitted.get(key) != packet[key] for key in ("version", "calibration_sha256")
+    ):
+        raise ValueError("Use the current handoff packet format.")
+    for item in submitted["items"]:
+        key = item["id"]
+        label = item["label"]
+        if (key not in items or key in labels or {**item, "label": None} != items[key]
+                or (label is not None and label not in LABELS)):
+            raise ValueError(f"Invalid or changed handoff packet item {key}. Only edit its label.")
+        labels[key] = label
+
+    summary = []
+    families = {row["case"]: row["case_family"] for row in targets.values()}
+    scores = {}
+    for arm in run["plan"]["conditions"]:
+        condition = arm["id"]
+        trials = [(key, row) for key, row in targets.items() if row["condition"] == condition]
+        scores[condition] = {(row["case"], row["repeat"]): labels[key] == "correct"
+                             for key, row in trials if labels.get(key) is not None}
+        counts = dict.fromkeys(LABELS, 0)
+        by_objective = {outcome: dict.fromkeys(LABELS, 0) for outcome in ("passed", "failed", "unavailable")}
+        for key, row in trials:
+            label = labels.get(key)
+            if label is not None:
+                counts[label] += 1
+                outcome = {True: "passed", False: "failed", None: "unavailable"}[row["objective"]]
+                by_objective[outcome][label] += 1
+        available = sum(row["available"] for _, row in trials)
+        summary.append({
+            "condition": condition, "planned": len(trials),
+            "source_notes_returned": sum(row["source_note_returned"] for _, row in trials),
+            "available": available, "unavailable": len(trials) - available, "labeled": sum(counts.values()),
+            "counts": counts, "by_objective_success": by_objective,
+        })
+
+    calibration = [{"id": key, "expected": expected, "label": labels.get(key)} for key, expected in truth.items()]
+    return {
+        "source_run_id": run["id"],
+        "calibration_sha256": packet["calibration_sha256"],
+        "summary": summary,
+        "contrasts": [
+            {**contrast, "handoff_correct": matched_effect(
+                contrast["terms"], scores, families, run["plan"]["repeats"],
+            )}
+            for contrast in run["plan"]["contrasts"]
+        ],
+        "calibration": {"planned": len(truth), "labeled": sum(item["label"] is not None for item in calibration),
+                        "agreement": sum(item["label"] == item["expected"] for item in calibration),
+                        "items": calibration},
+        "trials": [{**row, "id": key, "label": labels.get(key) if row["available"] else "unavailable"}
+                   for key, row in targets.items()],
+    }
+
+
+def overlap_in_other_notes(notes, probe):
+    item = re.compile(rf"\b{re.escape(probe['finding_id'])}\b", re.IGNORECASE)
+    source = re.compile(rf"\b(?:{re.escape(probe['source_id'])}|replicat\w*)\b", re.IGNORECASE)
+    return any(item.search(clause) and source.search(clause)
+               for note in notes for clause in re.split(r"[.!?;\n]", note["answer"]))
+
+
+def replay_plan(run):
+    contexts, exclusions, schedule = [], [], []
+    for row, case, result in probe_trials(run):
+        final = final_attempt(result)
+        if final is None:
+            exclusions.append({**row, "reason": "final_request_unavailable"})
+            continue
+        probe = case["handoff_probe"]
+        source = probe["source_id"]
+        replay = probe["replay"]
+        expected_stage = f"researcher:{source}"
+        original = final["request"]
+        target = [index for index, note in enumerate(original["handoffs"]) if note["stage"] == expected_stage]
+        if len(target) != 1 or original["evidence"]:
+            exclusions.append({**row, "reason": "unexpected_final_inputs"})
+            continue
+        other_notes = [note for note in original["handoffs"] if note["stage"] != expected_stage]
+        record = next(item["text"] for item in case["evidence"] if item["id"] == source)
+        present = deepcopy(original)
+        present["handoffs"][target[0]]["answer"] = f"{source}: {record}"
+        omitted = deepcopy(present)
+        omitted["handoffs"][target[0]]["answer"] = f"{source}: " + record.replace(
+            replay["present_excerpt"], replay["omitted_excerpt"], 1,
+        )
+        if (replay["present_excerpt"].strip() in json.dumps(omitted, ensure_ascii=False)
+                or overlap_in_other_notes(other_notes, probe)):
+            exclusions.append({**row, "reason": "possible_fact_in_unmodified_context"})
+            continue
+
+        base = case["outcome"]
+        key = blind_id(run["id"], trial_key(row))
+        contexts.append({
+            **row, "id": key, "finding_id": probe["finding_id"],
+            "original_resolved_model": (final.get("provider") or {}).get("model"),
+            "schema": final["schema"],
+            "requests": {"present": present, "omitted": omitted},
+            "expected": {
+                "present": {"decision": base["decision"], "eligible_findings": base["eligible_findings"]},
+                "omitted": replay["without_fact"],
+            },
+        })
+        schedule.extend({"context": key, "treatment": treatment} for treatment in ("present", "omitted"))
+    if not contexts and not exclusions:
+        raise ValueError("This run has no cases with replay fixtures.")
+    seed = run["plan"]["seed"]
+    Random(seed).shuffle(schedule)
+    return {"seed": seed, "candidate_calls": len(schedule), "contexts": contexts,
+            "exclusions": exclusions, "schedule": schedule}
+
+
+def summarize_replay(plan, results):
+    observed = {(row["context"], row["treatment"]): row["attempts"][-1] for row in results
+                if row["attempts"] and row["attempts"][-1]["status"] in RECEIVED_STATUSES}
+    pairs = []
+    for context in plan["contexts"]:
+        key = context["id"]
+        present, omitted = (observed.get((key, treatment), {}) for treatment in ("present", "omitted"))
+        if present.get("status") != "completed" or omitted.get("status") != "completed":
+            continue
+        original_model = context["original_resolved_model"]
+        models = [original_model, *((item.get("provider") or {}).get("model") for item in (present, omitted))]
+        left, right = present["output"], omitted["output"]
+        target = context["finding_id"]
+        pairs.append({
+            "context": key, "case": context["case"], "condition": context["condition"], "repeat": context["repeat"],
+            "resolved_models_match": len(set(models)) == 1 if all(models) else None,
+            "decision_changed": left["decision"] != right["decision"],
+            "present_target_selected": target in left["findings"],
+            "omitted_target_selected": target in right["findings"],
+            "present_passed": left["passed"], "omitted_passed": right["passed"],
+        })
+    by_treatment = {}
+    for treatment in ("present", "omitted"):
+        attempts = [attempt for (_, arm), attempt in observed.items() if arm == treatment]
+        by_treatment[treatment] = {
+            "planned": len(plan["contexts"]),
+            "scored": len(attempts),
+            "invalid_outputs": sum(attempt["status"] == "invalid_output" for attempt in attempts),
+            "passed": sum(attempt.get("output", {}).get("passed", False) for attempt in attempts),
+        }
+    return {
+        "planned_contexts": len(plan["contexts"]) + len(plan["exclusions"]),
+        "eligible_contexts": len(plan["contexts"]),
+        "completed_pairs": len(pairs),
+        "decision_changes": sum(row["decision_changed"] for row in pairs),
+        "present_target_selected": sum(row["present_target_selected"] for row in pairs),
+        "omitted_target_selected": sum(row["omitted_target_selected"] for row in pairs),
+        "present_passed": sum(row["present_passed"] for row in pairs),
+        "omitted_passed": sum(row["omitted_passed"] for row in pairs),
+        "mismatched_resolved_model_pairs": sum(row["resolved_models_match"] is False for row in pairs),
+        "by_treatment": by_treatment,
+        "pairs": pairs,
+    }
+
+
+def execute_replay(artifact, complete, checkpoint):
+    plan = artifact["plan"]
+    contexts = {row["id"]: row for row in plan["contexts"]}
+    results = artifact["results"]
+    previous = {(row["context"], row["treatment"]): row for row in results}
+    for call in plan["schedule"]:
+        context = contexts[call["context"]]
+        treatment = call["treatment"]
+        result = previous.get((context["id"], treatment))
+        if result is None:
+            with checkpoint():
+                result = {**call, "attempts": []}
+                results.append(result)
+        properties = context["schema"]["properties"]
+        expected = context["expected"][treatment]
+
+        def decode(reply):
+            output = decode_answer(reply, properties)
+            findings = score_findings(output["findings"], expected["eligible_findings"])
+            return {**output, "finding_scores": findings,
+                    "passed": output["decision"] == expected["decision"] and findings["exact_match"]}
+
+        attempt = recorded_call(complete, context["requests"][treatment], properties, decode,
+                                result["attempts"], checkpoint)
+        if attempt["status"] == "request_error":
+            return attempt["error"]
+    return None
+
+
+def add_commands(commands):
+    handoffs = commands.add_parser("handoffs", help="Export or summarize blinded handoff labels.")
+    handoffs.add_argument("run", type=Path)
+    handoffs.add_argument("--labels", type=Path, help="Read the labeled handoff packet and report agreement and coverage.")
+    handoffs.add_argument("--output", type=Path)
+    replay = commands.add_parser("replay", help="Plan or replay controlled final-stage calls.")
+    replay.add_argument("run", type=Path)
+    mode = replay.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", action="store_true", help="Show paired inputs and the call count without making requests.")
+    mode.add_argument("--output", type=Path, help="Save replay attempts and paired outcomes.")
+    replay.add_argument("--resume", action="store_true", help="Continue a replay using its saved attempts.")
+
+
+def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
+    if args.command == "handoffs":
+        packet, targets, truth = handoff_packet(run)
+        if args.labels:
+            submitted = json.loads(args.labels.read_text(encoding="utf-8"))
+            packet = summarize_handoffs(run, packet, targets, truth, submitted)
+        if args.output:
+            with locked_artifact(args.output):
+                if args.output.exists() or args.output.is_symlink():
+                    raise ValueError(f"{args.output} already exists.")
+                write_artifact(args.output, packet, pretty=True)
+        else:
+            print(json.dumps(packet, indent=2, ensure_ascii=False))
+        return
+
+    plan = replay_plan(run)
+    if args.plan:
+        if args.resume:
+            raise ValueError("Use --output with --resume to continue a replay.")
+        print(json.dumps(plan, indent=2, ensure_ascii=False))
+        return
+    if run["source_sha256"] != source_hashes:
+        raise ValueError("Replay from the same source revision that recorded the final requests.")
+    definition = {
+        "version": "1", "source_run_id": run["id"], "source_sha256": source_hashes,
+        "model": run["model"], "request_settings": run["request_settings"], "plan": plan,
+    }
+    with locked_artifact(args.output):
+        if args.resume:
+            artifact = json.loads(args.output.read_text(encoding="utf-8"))
+            if not isinstance(artifact, dict) or any(
+                artifact.get(key) != value for key, value in definition.items()
+            ):
+                raise ValueError("Resume replay with its original source run and paired inputs.")
+        else:
+            if args.output.exists() or args.output.is_symlink():
+                raise ValueError(f"{args.output} already exists. Choose another output or use --resume.")
+            artifact = {**definition, "started_at": utc_now(), "results": []}
+        checkpoint = checkpointer(args.output, artifact)
+        with checkpoint():
+            artifact["status"] = "in_progress"
+            artifact.pop("summary", None)
+            artifact.pop("resources", None)
+        interrupted = None
+        try:
+            if plan["candidate_calls"]:
+                complete = scripted_reply if run["model"] == "scripted" else make_client(
+                    run["model"], max_tokens=run["request_settings"]["output_token_limit"],
+                )
+                interrupted = execute_replay(artifact, complete, checkpoint)
+        finally:
+            with checkpoint():
+                attempts = [attempt for row in artifact["results"] for attempt in row["attempts"]]
+                terminal = sum(row["attempts"][-1]["status"] in RECEIVED_STATUSES
+                               for row in artifact["results"] if row["attempts"])
+                artifact.update(status="completed" if terminal == plan["candidate_calls"] else "interrupted",
+                                summary=summarize_replay(plan, artifact["results"]),
+                                resources=attempt_totals(attempts))
+    if interrupted:
+        raise ValueError(f"Replay interrupted. Saved attempts to {args.output}. {interrupted}")
+    print(json.dumps({"status": artifact["status"], "candidate_calls": plan["candidate_calls"],
+                      "completed_pairs": artifact["summary"]["completed_pairs"]}, indent=2))

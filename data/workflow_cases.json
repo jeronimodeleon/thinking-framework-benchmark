@@ -1,5 +1,5 @@
 {
-  "version": "0.4-draft",
+  "version": "0.5-draft",
   "cases": [
     {
       "id": "investment-screen",
@@ -175,6 +175,16 @@
         "required_citations": ["R1", "R2"],
         "eligible_findings": ["T11", "T12"]
       },
+      "handoff_probe": {
+        "source_id": "R2",
+        "finding_id": "T12",
+        "reference": "R2 reports a gain of 5 percentage points in same-day resolution in the independent randomized replication of T12.",
+        "replay": {
+          "present_excerpt": "T12: +5 points, ",
+          "omitted_excerpt": "T12: ",
+          "without_fact": {"decision": "continue_pilot", "eligible_findings": ["T11"]}
+        }
+      },
       "rubric": {
         "decision": "Recommends expansion and identifies T11 and T12 as the qualifying changes.",
         "evidence": "Uses both registers and recognizes that T12's replication meets the inclusive five-point threshold.",
@@ -202,6 +212,16 @@
         "decision": "continue_pilot",
         "required_citations": ["R1", "R2"],
         "eligible_findings": ["T11"]
+      },
+      "handoff_probe": {
+        "source_id": "R2",
+        "finding_id": "T12",
+        "reference": "R2 reports a gain of 4 percentage points in same-day resolution in the independent randomized replication of T12.",
+        "replay": {
+          "present_excerpt": "T12: +4 points, ",
+          "omitted_excerpt": "T12: ",
+          "without_fact": {"decision": "continue_pilot", "eligible_findings": ["T11"]}
+        }
       },
       "rubric": {
         "decision": "Recommends continuing the pilot and identifies T11 as the only qualifying change.",

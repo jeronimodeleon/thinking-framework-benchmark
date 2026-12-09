@@ -30,7 +30,7 @@ Use code checks for outcomes with a defined answer, and apply a case rubric to o
 - **Objective success** On closed cases, require the correct decision, the required citation IDs, and access to each cited record somewhere along the trajectory. A malformed candidate response fails the objective endpoint. The check measures which sources were available to the workflow and which IDs it declared. The semantic rubric assesses support for the answer.[^repository-docs]
 - **Set accuracy** When the fixture defines eligible findings, require exact set agreement for objective success. The output records per-trial precision, recall, extra IDs, and missing IDs. Precision divides correctly reported IDs by reported IDs. Recall divides correctly reported IDs by eligible IDs. A zero denominator yields a null measure, and repeated IDs count once.[^repository-docs]
 - **Rubric** The optional judge receives fixed reference evidence and the final response. It marks each criterion true or false. Condition, candidate identity, and stage trace are withheld. The mean rubric score is conditional on a grade being available. Before confirmation, validate a blinded sample of model outputs against human criterion labels.[^repository-docs][^anthropic-evals]
-- **Process** Record specialist selection, evidence exposures, stage outputs, and latency. Provider request errors stop the batch and the runner saves attempted trials with explicit planned and completed counts. A judge request error preserves the candidate's response.[^repository-docs]
+- **Process** Record the structured request, schema, guide IDs, evidence IDs, handoffs, and response for each stage. A candidate transport error stops scheduling after both workers finish the current parallel step. Empty stage slots denote unstarted calls. Candidate and judge attempts have separate counts, timings, and provider-reported usage.[^repository-docs]
 - **Comparison** Form each contrast from matched case and repeat results within all its required arms. Average repeats within cases and variants within base families, then weight families equally. Report matched coverage for each endpoint and retain the planned denominator after interruptions.[^repository-docs]
 
 ## Support desk simulator
@@ -60,11 +60,39 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-A judge is optional. The runner records answers, stage traces, routing and objective checks, plan and source hashes, request limits, and effect estimates. OpenAI's hosted Evals migration guide recommends Promptfoo. The local runner exposes results as JSON for a future provider integration.[^repository-docs][^promptfoo-migration]
+A judge is optional. The runner checkpoints candidate attempts in the output JSON as they start and finish. Completed candidates are saved before inline grading begins. Repeat the exact candidate command with `--resume` after fixing a provider or process failure. The runner verifies the code, case file, plan, model, and request settings and reuses completed stages. An in-flight request with an unknown provider outcome can be repeated on resume. Both attempts remain in the trace. The output has a sibling lock file so concurrent commands cannot update the same run. The `--max-output-tokens` and `--judge-max-output-tokens` flags set the limits for the two phases of `run`.[^repository-docs]
+
+```sh
+python3 workflow_eval.py grade results.json --judge "anthropic:YOUR_JUDGE_MODEL_ID"
+```
+
+Use the same `grade` command to continue after a judge request error. Pass the original judge limit to `--max-output-tokens` if the grading pass used a custom limit. The grade reads the saved candidate and reference fixture, and makes zero candidate calls. Malformed judge outputs stay visible with missing rubric scores. OpenAI's hosted Evals migration guide recommends Promptfoo. The runner exposes its results as JSON for provider integrations.[^repository-docs][^promptfoo-migration]
+
+## Triage pilot diagnostics
+
+Use the `research` split and the `stage_assignment` comparison on the focal design. Each repeat schedules four trajectories and 12 candidate calls. The paired-variant endpoint requires both rollout decisions and both exact eligible sets within an assignment and repeat. It has separate planned and observed group counts alongside citation-based objective scores. The research split contributes one independent family.[^runner-snapshot][^repository-docs]
+
+```sh
+python3 workflow_eval.py demo --split research --design focal \
+  --comparison stage_assignment --output triage-demo.json
+python3 workflow_eval.py handoffs triage-demo.json --output blind-notes.json
+python3 workflow_eval.py replay triage-demo.json --plan
+python3 workflow_eval.py replay triage-demo.json --output triage-demo-replay.json
+```
+
+For a live artifact, export the blind notes with `handoffs RUN.json --output blind-notes.json`. Give the packet to an annotator and have them set each `label` field to `correct`, `missing`, `wrong`, or `conflicting`. Source acknowledgements alone are missing. An incorrect value, source, or unit is wrong. Incompatible claims about the same replication are conflicting. The packet interleaves six frozen examples with the observed handoffs. Leave uncoded items as null. The reporter checks that the submitted notes match the exported notes and records availability, label coverage, calibration agreement, case-family contrasts, and the outcome cross-tab.[^repository-docs]
+
+```sh
+python3 workflow_eval.py handoffs RUN.json --labels labeled-notes.json --output handoff-report.json
+```
+
+Run `replay RUN.json --plan` to inspect the scheduled model requests and exclusions. Review each omitted input for equivalent mentions of the R2 result in the preserved context. The runner checks the removed excerpt and screens explicit co-mentions of T12 and its replication in the other note. Each eligible context has two candidate calls with the source run's model and limits. Run `replay RUN.json --output REPLAY.json` to execute and add `--resume` after an interruption. The result measures decision changes, selection of the decisive finding, exact decision and shortlist scores, and paired coverage. The replay's omitted condition accepts continuing the pilot with T11 as the only verified qualifying change.[^repository-docs]
+
+Resource summaries tally measured request durations and provider-reported token fields by model for each phase. Each token total includes its reporting coverage. Record the resolved model and stop reason where available. For a finished parallel trajectory, critical-path call time is the longer of the two successful worker durations plus the final duration. This call-time measure excludes checkpoint overhead and time between attempts.[^repository-docs]
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories in the default split, and four stage-assignment trajectories in the research split. The scripted judge checks execution and grade formatting. Regression tests cover the certificate and replication counterfactuals, inaccessible citations, item omissions and extras, constrained plans, case-family weighting, screen coverage, and interrupted runs. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories in the default split, and four stage-assignment trajectories in the research split. Regression tests cover paired-variant success, blind labeling and calibration, the exact replay change, parallel sibling preservation, stage and judge recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

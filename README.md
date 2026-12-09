@@ -33,15 +33,31 @@ python3 workflow_eval.py run --case bookstore-idea \
 
 Use `--case` more than once to select several cases. Select a case split with `--split`, which defaults to `development`. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
-The `research` split contains two variants of a trial-synthesis case. The runner scores shortlist precision and recall, the rollout decision, and citation access. Use `--comparison stage_assignment` to schedule the two guide orders for the swap contrast. On this split a full focal plan uses 66 candidate calls at one repeat. The stage-assignment plan uses 12.
+Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge receives the final response and fixed reference evidence. Its request leaves out condition, candidate model, and trace metadata. Candidate attempts are saved before grading starts. Repeat a `run` command with `--resume` after an interruption. Use `grade` to score saved candidates separately. [Evaluation playbook](knowledge/evaluation.md)
+
+## Run the triage research pilot
+
+The research split has two variants of one case family. It tests whether the agent changes its shortlist and rollout decision when T12's replication crosses the eligibility threshold. The stage-assignment plan uses 12 candidate calls per repeat. It scores the decision and shortlist on each variant and checks whether both are correct within each assignment and repeat.
 
 ```sh
-python3 workflow_eval.py demo --split research --design focal --comparison stage_assignment
+python3 workflow_eval.py demo --split research --design focal \
+  --comparison stage_assignment --output triage-demo.json
+python3 workflow_eval.py handoffs triage-demo.json --output handoffs.json
+python3 workflow_eval.py replay triage-demo.json --plan
+python3 workflow_eval.py replay triage-demo.json --output replay-demo.json
 ```
 
-Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge assesses the final response against the case rubric and fixed reference evidence. Its request excludes condition, candidate model, and trace metadata. The JSON includes the plan, traces, condition coverage, and case-family contrasts for objective success and rubric scores. On a provider request error, the command exits with status 2 and saves the attempted trials, including completed answers available for regrading. [OpenAI on agent skill evals](https://developers.openai.com/blog/eval-skills), [Anthropic on agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+The scripted responses verify execution and artifact formats. For live evidence, run the same plan with a pinned candidate model.
 
-Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions.
+```sh
+python3 workflow_eval.py run --split research --design focal \
+  --comparison stage_assignment --model "openai:YOUR_MODEL_ID" --output triage.json
+python3 workflow_eval.py grade triage.json --judge "anthropic:YOUR_JUDGE_MODEL_ID"
+```
+
+Use `handoffs triage.json --output handoffs.json` with a fresh filename to export the notes received by the final agent and six calibration examples. Set the `label` fields in a copy of the packet, then pass that copy to `handoffs triage.json --labels LABELED.json` to see agreement, coverage, and results by guide assignment. This requires zero model calls. Optional final-answer grading uses up to four judge calls. Controlled replay uses two final-stage calls per eligible context, up to eight for the pilot. Inspect the exact paired inputs and exclusions with `replay triage.json --plan` before choosing an output file for execution. [Study protocol](PROTOCOL.md)
+
+Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Use `--case-file PATH --split SPLIT` to run a separate case set. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions. [Confirmation protocol](knowledge/experiment.md)
 
 ## Run the support desk simulator
 
