@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-09
+
+* **Adversarial research review** Audited the goal hierarchy proposal and documented scripted runner findings, scenario checks, and a four-arm development design in the [goal hierarchy review](goal-hierarchy-review.md).
+
 ## 2026-12-08
 
 * **Research review** Synthesized four independent reviews of the Krier preprint, reproduced handoff and partial-run failure modes, and documented [prioritized benchmark updates](intelligence-review.md).
