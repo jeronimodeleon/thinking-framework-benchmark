@@ -1,37 +1,35 @@
-# Paper Outline for Order Effects in Agent Thinking Frameworks
+# Stage Assignment of Reasoning Guides in Multi-Stage LLM Workflows
 
-**Working title** How the Order of Human Thinking Frameworks Affects Tool Using Agents
-
-**Research question** On matched tool-using tasks, when does presenting a framework, combining frameworks, or reversing their order change what an agent does and how well the task turns out?
+**Research question** On matched tasks, how does assigning the same two reasoning guides to different stages affect observable decisions and task outcomes?
 
 ## Abstract
 
-Introduce the practical problem, the matched scenario design, and the framework order intervention. Describe the repo-local workflows and how their answers and decisions are scored. Add effect estimates and uncertainty after confirmation.
+Introduce the matched scenario design and framework assignment intervention. Describe the fixed model-call workflows, the stateful support desk, and their evaluation endpoints. Add effect estimates and uncertainty after confirmation.
 
 ## Introduction
 
-Explain why a framework can influence the evidence an agent seeks and the decision it makes. Motivate examining both card choice and placement. Define the contribution as a reusable benchmark with matched controls, case-specific outcome scoring, and recorded decision traces.
+Describe how the supplied guide can influence evidence acquisition, choice, and revision. Define the contribution as a controlled benchmark of fixed guide assignments, with stage-specific controls, case-specific outcome scoring, and decision traces.
 
 ## Related work
 
-- Mental-model prompts and written decision quality. A prior thesis compared the same questions under baseline, single-model, and two-model prompts. MeMo supplied the concept of mental models and let the LLM select an approach. The present design assigns named guides in matched simulator runs. [Kvalvaag and Nikolaichuk](https://uis.brage.unit.no/uis-xmlui/bitstream/handle/11250/3206855/no.uis%3Ainspera%3A317760201%3A120690869.pdf?isAllowed=y&sequence=1), [Guan et al.](https://arxiv.org/abs/2402.18252)
-- Composition and agent skills. SELF-DISCOVER composes modules into a task-level reasoning structure. SkillsBench measures executable task outcomes with supplied procedural skills. Cheng et al. compare how arranging the same skills changes their utility. [Zhou et al.](https://proceedings.neurips.cc/paper_files/paper/2024/hash/e41efb03e20ca3c231940a3c6917ef6f-Abstract-Conference.html), [SkillsBench](https://arxiv.org/abs/2602.12670), [Cheng et al.](https://arxiv.org/abs/2610.08875)
+- Mental-model prompting. MeMo prompts the model to select mental models. SELF-DISCOVER selects, adapts, and composes reasoning modules at task level. A University of Stavanger thesis compares zero, one, and two mental models and a general reasoning prompt on written questions, with human grading on a subset. [Guan et al.](https://arxiv.org/abs/2402.18252v1), [Zhou et al.](https://arxiv.org/abs/2402.03620), [Kvalvaag and Nikolaichuk](https://uis.brage.unit.no/uis-xmlui/bitstream/handle/11250/3206855/no.uis%3Ainspera%3A317760201%3A120690869.pdf?isAllowed=y&sequence=1)
+- Guidance organization. SkillsBench evaluates matched tasks with and without procedural skill packages. Cheng et al. hold those packages fixed and compare flat, sequential, staged, and dependency-based organization. SkillComposer jointly learns skill selection, count, and order. These studies motivate a controlled swap of a fixed pair of reasoning guides between workflow stages. [SkillsBench v4](https://arxiv.org/abs/2602.12670v4), [Cheng et al. v2](https://arxiv.org/html/2610.08875v2#S3.SS6), [SkillComposer v1](https://arxiv.org/abs/2606.32025v1)
 - Stateful evaluation. Use the distinctions between end-state grading, intermediate milestones, and trial reliability to motivate the measurement design. [τ-bench](https://arxiv.org/abs/2406.12045), [ToolSandbox](https://aclanthology.org/2025.findings-naacl.65/)
 
 ## Benchmark and methods
 
-Document the cards, scenario construction, model versions, matched schedule, and workflow traces. Explain the case rubrics, the judge's available inputs, and the deterministic routing checks. If the support desk is evaluated, describe its simulator outcomes. State the primary contrast and the held-out analysis before listing exploratory comparisons.
+Document the guide realizations, case families, model settings, and matched schedule. Define the difference between stage assignment, joint display order, and staged versus joint delivery. State each stage's guide exposure, including the two early recipients in parallel research. Define objective success, the auxiliary rubric, judge calibration, and simulator outcomes. Record the primary contrast and held-out analysis plan before running confirmation.
 
 ## Results
 
-- Table of rubric scores, judged coverage, and correct route choices by workflow and condition.
-- Plot of paired outcome differences for A → B versus its reverse and each position-matched single.
+- Table of outcome scores, attempted and matched coverage, and correct route choices by workflow and condition.
+- Plot of paired case-family effects for A → B versus B → A and each position-matched single.
 - Plot of outcome against number of calls and latency. Include staffing and urgent service measures for any simulator runs.
 - Two trace examples showing the same starting case, the evidence observed in each order, and the resulting interventions. Include a case where the reverse or generic condition performs better if one appears in the evaluation.
 
 ## Discussion and limitations
 
-Distinguish the effect of supplying a guide in a particular pass from evidence that a decision exhibited the framework’s intended behavior. Discuss how results depend on card wording, the simulator’s affordances, the choice of cases and models, and the transition from planning before acting to workflows with feedback between actions.
+Interpret the estimates at the level of the assigned text, workflow roles, and tested model configurations. Use requests, handoffs, and actions as evidence of observable behavior. Consider independently written guide variants before making claims about robustness to wording. [Prompt format sensitivity](https://arxiv.org/abs/2310.11324v2), [Faithfulness of model explanations](https://arxiv.org/abs/2305.04388v2)
 
 ## Reproducibility and writing workflow
 

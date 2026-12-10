@@ -1,6 +1,6 @@
 # Thinking Framework Benchmark
 
-This benchmark compares human thinking frameworks and their order on small agent workflows. Each condition gets the same case, evidence, workflow, and rubric. The cases live in this repository and can be scored as soon as they finish.
+This benchmark evaluates assignments of human reasoning guides to fixed stages of small LLM workflows. Each condition starts from the same case and evidence, with a fixed workflow and scoring rule. The support desk track also evaluates choices in a stateful simulator.
 
 The 12 framework cards use draft definitions from the project discussion. Review them against the book before making book-specific claims.
 
@@ -11,6 +11,7 @@ From this directory, use Python 3.10 or later. The scripted check runs with the 
 ```sh
 python3 workflow_eval.py demo
 python3 workflow_eval.py plan
+python3 -m unittest
 ```
 
 | Workflow | Local cases |
@@ -20,7 +21,7 @@ python3 workflow_eval.py plan
 | Parallel research | Have two workers examine different documents and a final agent reconcile their findings. |
 | Review and revision | Draft bookstore offers, ask a reviewer to flag a weakness, and revise the recommendation. |
 
-The default plan gives every case seven conditions with first-principles thinking and inversion as the focal pair. It includes generic guidance in both slots, each framework in each slot, and both orders of the pair. The first framework is given to both workers in the parallel workflow. The reviewer's prompt is common to all conditions. The default plan contains 35 trajectories, 84 candidate calls, and 35 optional judge calls.
+The six development cases represent four independent case families. The default plan gives each case seven conditions with first-principles thinking and inversion as the focal pair. It includes generic guidance in both slots, each framework in each slot, and both stage assignments of the pair. The first guide goes to both workers in the parallel workflow. The default plan contains 42 trajectories, 98 candidate calls, and up to 42 judge calls.
 
 For live evaluation, choose model IDs that support structured output and set the provider keys in your environment. Use `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` as needed. To try a single case, replace the two model identifiers in this command.
 
@@ -30,11 +31,45 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-Use `--case` more than once to select several cases. Omit it to run all five. Both `--model` and `--judge` accept either provider. Omit `--judge` to collect responses, stage traces, and routing checks for review. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to add repeat and joint-context controls, or `--design screen` to use the 49-condition framework screen. The `plan` command shows the call count before a live run.
+Use `--case` more than once to select several cases. The quick, focal, and screen designs default to the `development` split. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
-The judge sees the task, fixed evidence, case rubric, and final answer. It marks each criterion true or false. The runner holds back the model name, framework condition, and stage trace. It checks route choices in code and saves the final answers, traces, grades, and paired score differences in the output JSON. [OpenAI on agent skill evals](https://developers.openai.com/blog/eval-skills), [Anthropic on agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge receives the final response and fixed reference evidence. Its request leaves out condition, candidate model, and trace metadata. Candidate attempts are saved before grading starts. Repeat a `run` command with `--resume` after an interruption. Use `grade` to score saved candidates separately. [Evaluation playbook](knowledge/evaluation.md)
 
-Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Keep the task, evidence, and rubric fixed across the framework conditions.
+## Run the goal layout study
+
+The `hierarchy` design crosses flat and nested goals with generic guidance and one fixed framework assignment. The same goal statements appear in both layouts. The default cases include six matched families in customer service, sales, and invoice approval. One repeat schedules 48 trajectories and 144 candidate calls. The primary endpoint requires correct action on both variants of each family under generic guidance.
+
+```sh
+python3 workflow_eval.py plan --design hierarchy
+python3 workflow_eval.py demo --design hierarchy --output hierarchy-demo.json
+python3 workflow_eval.py handoffs hierarchy-demo.json --output hierarchy-handoffs.json
+```
+
+Run a live pilot with `python3 workflow_eval.py run --design hierarchy --model "openai:YOUR_MODEL_ID" --output hierarchy.json`. Add an independent judge with `grade` when rubric scores are needed. Use `--comparison goal_layout` to schedule just the two generic arms. The result reports paired action success, hard-constraint violations, avoidable deferrals, and sensitivity to missing outcomes. [Study plan and budget](knowledge/experiment.md#goal-layout-study)
+
+## Run the triage research pilot
+
+The research split has two variants of one case family. It tests whether the agent changes its shortlist and rollout decision when T12's replication crosses the eligibility threshold. The stage-assignment plan uses 12 candidate calls per repeat. It scores the decision and shortlist on each variant and checks whether both are correct within each assignment and repeat.
+
+```sh
+python3 workflow_eval.py demo --split research --design focal \
+  --comparison stage_assignment --output triage-demo.json
+python3 workflow_eval.py handoffs triage-demo.json --output handoffs.json
+python3 workflow_eval.py replay triage-demo.json --plan
+python3 workflow_eval.py replay triage-demo.json --output replay-demo.json
+```
+
+The scripted responses verify execution and artifact formats. For live evidence, run the same plan with a pinned candidate model.
+
+```sh
+python3 workflow_eval.py run --split research --design focal \
+  --comparison stage_assignment --model "openai:YOUR_MODEL_ID" --output triage.json
+python3 workflow_eval.py grade triage.json --judge "anthropic:YOUR_JUDGE_MODEL_ID"
+```
+
+Use `handoffs triage.json --output handoffs.json` with a fresh filename to export the notes received by the final agent and six calibration examples. Set the `label` fields in a copy of the packet, then pass that copy to `handoffs triage.json --labels LABELED.json` to see agreement, coverage, and results by guide assignment. This requires zero model calls. Optional final-answer grading uses up to four judge calls. Controlled replay rebuilds both notes from fixture evidence in each treatment and varies only the controlling result. It uses up to eight final-stage calls. Inspect the paired inputs and exclusions with `replay triage.json --plan`. [Study protocol](PROTOCOL.md)
+
+Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Use `--case-file PATH --split SPLIT` to run a separate case set. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions. [Confirmation protocol](knowledge/experiment.md)
 
 ## Run the support desk simulator
 
@@ -63,8 +98,9 @@ To add another set of matched scenarios, keep each base case and its variants in
 ## Study and paper materials
 
 - [Study protocol](PROTOCOL.md) defines the treatment matrix, outcome graders, and confirmatory contrasts.
+- [OKF documentation](knowledge/index.md) includes the methodology audit and the arXiv comparison.
 - [Paper outline](PAPER_OUTLINE.md) connects the research questions to the analysis, figures, and related work.
-- [Workflow cases](data/workflow_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
+- [Workflow cases](data/workflow_cases.json), [goal layout cases](data/goal_hierarchy_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
 - [PaperOrchestra inputs](raw_materials/) contain `idea_sparse.md` and `experimental_log.md`. Use the workflow run's JSON summary and paired comparisons when filling in the log. The simulator report command can create a run-specific log and CSV tables. [PaperOrchestra workflow](https://github.com/google-research/paper-orchestra)
 
 The condition report includes three focal comparisons by default. To add another, use `--compare` with the exact condition IDs printed by `plan`. Quote IDs containing `->` in the shell.

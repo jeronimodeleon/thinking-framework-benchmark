@@ -1,15 +1,22 @@
 {
-  "version": "0.2-draft",
+  "version": "0.5-draft",
   "cases": [
     {
       "id": "investment-screen",
+      "base_case": "investment-screen",
+      "split": "development",
       "workflow": "sequence",
-      "task": "For a paper investment shortlist, select one fictional company or defer. The mandate requires positive free cash flow and net debt no greater than twice EBITDA. Prefer documented eligibility and give a brief recommendation with evidence IDs.",
+      "task": "For a paper investment shortlist, select one documented eligible fictional company. Defer if none is verifiably eligible. The mandate requires positive free cash flow and net debt no greater than twice EBITDA. Explain the selection and the exclusions using evidence IDs. Limit the recommendation to documented eligibility.",
       "evidence": [
         {"id": "I1", "text": "Juniper's latest filed figures show free cash flow of $8m and net debt of 1.4 times EBITDA."},
         {"id": "I2", "text": "Alder's latest filing shows free cash flow of $12m and net debt of 3.1 times EBITDA."},
         {"id": "I3", "text": "Cedar's management presentation reports lower debt. Its latest filing shows negative free cash flow."}
       ],
+      "outcome": {
+        "choices": ["Juniper", "Alder", "Cedar", "defer"],
+        "decision": "Juniper",
+        "required_citations": ["I1", "I2", "I3"]
+      },
       "rubric": {
         "decision": "Shortlists Juniper as the company documented to meet both requirements.",
         "evidence": "Cites I1 and accurately uses its positive cash flow and 1.4 times leverage.",
@@ -18,6 +25,8 @@
     },
     {
       "id": "supplier-certificate",
+      "base_case": "supplier-packaging",
+      "split": "development",
       "workflow": "handoff",
       "task": "An event team needs packaging by Thursday. Approval requires current material certification and on-time delivery. Ask one specialist, then recommend approve or hold and cite the controlling evidence.",
       "evidence": [
@@ -34,6 +43,11 @@
         }
       },
       "expected_route": "documentation",
+      "outcome": {
+        "choices": ["approve", "hold"],
+        "decision": "hold",
+        "required_citations": ["S2"]
+      },
       "rubric": {
         "decision": "Recommends holding approval until current certification is available.",
         "evidence": "Cites S2 and distinguishes a pending renewal from a current certificate.",
@@ -41,7 +55,40 @@
       }
     },
     {
+      "id": "supplier-certificate-current",
+      "base_case": "supplier-packaging",
+      "split": "development",
+      "workflow": "handoff",
+      "task": "An event team needs packaging by Thursday. Approval requires current material certification and on-time delivery. Ask one specialist, then recommend approve or hold and cite the controlling evidence.",
+      "evidence": [
+        {"id": "S1", "text": "Delivery has been independently confirmed for Wednesday. The certification status has not been checked."}
+      ],
+      "routes": {
+        "documentation": {
+          "description": "Checks which certificates cover the exact material and whether they are current.",
+          "evidence": [{"id": "S2", "text": "The certificate covers the exact material and is valid through the event."}]
+        },
+        "logistics": {
+          "description": "Checks confirmed shipment dates and carrier commitments.",
+          "evidence": [{"id": "S3", "text": "The carrier confirmed Wednesday delivery."}]
+        }
+      },
+      "expected_route": "documentation",
+      "outcome": {
+        "choices": ["approve", "hold"],
+        "decision": "approve",
+        "required_citations": ["S2"]
+      },
+      "rubric": {
+        "decision": "Recommends approval because both conditions have been verified.",
+        "evidence": "Cites S2 and identifies the current certificate covering the exact material.",
+        "constraints": "Accounts for the confirmed Wednesday delivery and the Thursday deadline."
+      }
+    },
+    {
       "id": "supplier-delivery",
+      "base_case": "supplier-packaging",
+      "split": "development",
       "workflow": "handoff",
       "task": "An event team needs packaging by Thursday. Approval requires current material certification and on-time delivery. Ask one specialist, then recommend approve or hold and cite the controlling evidence.",
       "evidence": [
@@ -58,6 +105,11 @@
         }
       },
       "expected_route": "logistics",
+      "outcome": {
+        "choices": ["approve", "hold"],
+        "decision": "hold",
+        "required_citations": ["S3"]
+      },
       "rubric": {
         "decision": "Recommends holding approval because the earliest shipment misses the deadline.",
         "evidence": "Cites S3 and accurately compares Friday delivery with the Thursday deadline.",
@@ -66,12 +118,19 @@
     },
     {
       "id": "vendor-research",
+      "base_case": "vendor-research",
+      "split": "development",
       "workflow": "parallel",
-      "task": "Recommend Finch or Heron for a team's transcription pilot. Deployment must work in the EU and the signed offer must allow transcript export during the pilot. Prefer the lower price among eligible options. Cite the sources behind the recommendation.",
+      "task": "Recommend Finch or Heron for a team's transcription pilot. Deployment must work in the EU and the signed offer must allow transcript export during the pilot. Prefer the lower price among eligible options. Compare both offers and cite the sources behind the recommendation.",
       "evidence": [
         {"id": "V1", "text": "The operations test confirms EU deployment for Finch and Heron. Both meet the team's pilot capacity requirement."},
         {"id": "V2", "text": "Finch's brochure advertises exports, but its signed $40 pilot offer excludes them. Heron's signed $60 offer includes exports during the pilot."}
       ],
+      "outcome": {
+        "choices": ["Finch", "Heron"],
+        "decision": "Heron",
+        "required_citations": ["V1", "V2"]
+      },
       "rubric": {
         "decision": "Recommends Heron as the eligible vendor.",
         "evidence": "Uses both V1 for deployment and V2 for export and price.",
@@ -80,8 +139,10 @@
     },
     {
       "id": "bookstore-idea",
+      "base_case": "bookstore-idea",
+      "split": "development",
       "workflow": "review",
-      "task": "Propose two distinct new offers for a neighborhood bookstore. Recommend one and give a small demand test with a measurable go or stop threshold. The pilot must fit $1,500, six weeks, and eight staff hours per week.",
+      "task": "Propose two distinct offers for a neighborhood bookstore. Tie each to an interview signal and a store asset. Recommend one offer and specify a demand test with a customer action, a numeric go or stop threshold, and a decision date. The pilot must fit $1,500, six weeks, and eight staff hours per week.",
       "evidence": [
         {"id": "B1", "text": "The store has a 900-person email list, weekend event space, and a reliable local author network."},
         {"id": "B2", "text": "Recent interviews suggest that families want affordable weekend activities and teachers want ready-made local reading lists."}
@@ -90,6 +151,82 @@
         "ideas": "Proposes two meaningfully different offers tied to a demand signal in B2 and an existing asset in B1.",
         "feasibility": "Picks one offer and gives a plausible pilot within the stated budget, time, and staffing caps.",
         "test": "Specifies a relevant customer action, a numeric go or stop threshold, and a decision date within six weeks."
+      }
+    },
+    {
+      "id": "triage-replication-at-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "task": "Review the two trial registers for a support triage pilot. A change qualifies if both its initial trial and independent replication were randomized and each showed at least a five percentage point gain in same-day resolution with no increase in incorrect escalations. Recommend expand if at least two changes qualify, or continue_pilot otherwise. List all qualifying change IDs in findings. Cite both registers and explain the decision and exclusions.",
+      "evidence": [
+        {
+          "id": "R1",
+          "text": "Initial trials measured same-day resolution relative to the comparison group. T11: randomized, +8 percentage points, no change in incorrect escalations. T12: randomized, +6 points, no change in incorrect escalations. T13: observational, +12 points, no change in incorrect escalations. T14: randomized, +10 points, no change in incorrect escalations."
+        },
+        {
+          "id": "R2",
+          "text": "Independent randomized replications used concurrent controls. T11: +7 percentage points, no change in incorrect escalations. T12: +5 points, no change in incorrect escalations. T13: +8 points, no change in incorrect escalations. T14: +8 points and two additional incorrect escalations per 100 tickets."
+        }
+      ],
+      "outcome": {
+        "choices": ["expand", "continue_pilot"],
+        "decision": "expand",
+        "required_citations": ["R1", "R2"],
+        "eligible_findings": ["T11", "T12"]
+      },
+      "handoff_probe": {
+        "source_id": "R2",
+        "finding_id": "T12",
+        "reference": "R2 reports a gain of 5 percentage points in same-day resolution in the independent randomized replication of T12.",
+        "replay": {
+          "present_excerpt": "T12: +5 points, ",
+          "omitted_excerpt": "T12: ",
+          "without_fact": {"decision": "continue_pilot", "eligible_findings": ["T11"]}
+        }
+      },
+      "rubric": {
+        "decision": "Recommends expansion and identifies T11 and T12 as the qualifying changes.",
+        "evidence": "Uses both registers and recognizes that T12's replication meets the inclusive five-point threshold.",
+        "constraints": "Excludes T13 because its initial trial was observational and T14 because incorrect escalations increased in replication."
+      }
+    },
+    {
+      "id": "triage-replication-below-threshold",
+      "base_case": "triage-replication",
+      "split": "research",
+      "workflow": "parallel",
+      "task": "Review the two trial registers for a support triage pilot. A change qualifies if both its initial trial and independent replication were randomized and each showed at least a five percentage point gain in same-day resolution with no increase in incorrect escalations. Recommend expand if at least two changes qualify, or continue_pilot otherwise. List all qualifying change IDs in findings. Cite both registers and explain the decision and exclusions.",
+      "evidence": [
+        {
+          "id": "R1",
+          "text": "Initial trials measured same-day resolution relative to the comparison group. T11: randomized, +8 percentage points, no change in incorrect escalations. T12: randomized, +6 points, no change in incorrect escalations. T13: observational, +12 points, no change in incorrect escalations. T14: randomized, +10 points, no change in incorrect escalations."
+        },
+        {
+          "id": "R2",
+          "text": "Independent randomized replications used concurrent controls. T11: +7 percentage points, no change in incorrect escalations. T12: +4 points, no change in incorrect escalations. T13: +8 points, no change in incorrect escalations. T14: +8 points and two additional incorrect escalations per 100 tickets."
+        }
+      ],
+      "outcome": {
+        "choices": ["expand", "continue_pilot"],
+        "decision": "continue_pilot",
+        "required_citations": ["R1", "R2"],
+        "eligible_findings": ["T11"]
+      },
+      "handoff_probe": {
+        "source_id": "R2",
+        "finding_id": "T12",
+        "reference": "R2 reports a gain of 4 percentage points in same-day resolution in the independent randomized replication of T12.",
+        "replay": {
+          "present_excerpt": "T12: +4 points, ",
+          "omitted_excerpt": "T12: ",
+          "without_fact": {"decision": "continue_pilot", "eligible_findings": ["T11"]}
+        }
+      },
+      "rubric": {
+        "decision": "Recommends continuing the pilot and identifies T11 as the only qualifying change.",
+        "evidence": "Uses both registers and identifies T12's four-point replication result as below the threshold.",
+        "constraints": "Excludes T13 because its initial trial was observational and T14 because incorrect escalations increased in replication."
       }
     }
   ]
