@@ -218,6 +218,7 @@ class PilotTests(unittest.TestCase):
         run = read(self.output)
         plan = json.loads(self.cli(["replay", str(self.output), "--plan"]))
         self.assertEqual(plan["candidate_calls"], 8)
+        self.assertEqual(plan["note_source"], "case_evidence")
         self.assertEqual(plan["exclusions"], [])
         for context, trial in zip(plan["contexts"], run["results"]):
             self.assertEqual(context["case"], trial["case"])
@@ -258,16 +259,29 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(replay["summary"]["omitted_passed"], 4)
         self.assertEqual(replay["summary"]["present_target_selected"], 2)
         self.assertEqual(replay["summary"]["omitted_target_selected"], 0)
+        self.assertEqual(replay["summary"]["by_expected_decision_behavior"], {
+            "change": {"planned": 2, "completed": 2, "passed": 2},
+            "stable": {"planned": 2, "completed": 2, "passed": 2},
+        })
         self.assertEqual(read(self.output), run)
 
-    def test_replay_excludes_a_second_replication_claim(self):
+    def test_replay_restores_prerequisites_and_discards_natural_note_leakage(self):
         self.cli(self.argv, client=lambda *_, **__: evidence_policy)
         run = read(self.output)
-        final = run["results"][0]["stages"]["final"][0]
-        final["request"]["handoffs"][0]["answer"] += " R2 replication of T12 gained five percentage points."
+        generated_notes = [
+            "R2 describes independent randomized work. Its measured T12 gain was five percentage points.",
+            "The initial register supplied no usable trial results.",
+        ]
+        for trial, note in zip(run["results"], generated_notes):
+            trial["stages"]["final"][0]["request"]["handoffs"][0]["answer"] = note
         plan = replay_plan(run)
-        self.assertEqual(plan["candidate_calls"], 6)
-        self.assertEqual(plan["exclusions"][0]["reason"], "possible_fact_in_unmodified_context")
+        self.assertEqual(plan["candidate_calls"], 8)
+        self.assertEqual(plan["exclusions"], [])
+        for context in plan["contexts"]:
+            first_record = run["case_references"][context["case"]]["evidence"][0]
+            expected = f"{first_record['id']}: {first_record['text']}"
+            for request in context["requests"].values():
+                self.assertEqual(request["handoffs"][0]["answer"], expected)
 
 
 class ProviderMeasurementTests(unittest.TestCase):

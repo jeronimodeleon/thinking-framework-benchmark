@@ -4,9 +4,29 @@ from collections import defaultdict
 from statistics import fmean
 
 from benchmark import GENERIC
+from workflow_goals import GOAL_CONTEXTS, GOAL_LAYOUTS
+
+
+def goal_comparison_plan(conditions):
+    arms = {(row["goal_layout"], row["guide_policy"]): row["id"] for row in conditions}
+    expected = {(layout, guide) for layout in GOAL_LAYOUTS for guide in ("generic", "pair")}
+    if len(conditions) != len(expected) or arms.keys() != expected or len(set(arms.values())) != len(arms):
+        raise ValueError("The goal layout design needs one arm for each layout and guide policy.")
+    flat_generic, flat_pair = arms["flat", "generic"], arms["flat", "pair"]
+    nested_generic, nested_pair = arms["nested", "generic"], arms["nested", "pair"]
+    return [
+        {"comparison": "goal_layout", "primary": True, "terms": {nested_generic: 1, flat_generic: -1}},
+        {"comparison": "goal_guide_lift", "layout": "flat", "terms": {flat_pair: 1, flat_generic: -1}},
+        {"comparison": "goal_guide_lift", "layout": "nested", "terms": {nested_pair: 1, nested_generic: -1}},
+        {"comparison": "goal_layout_interaction", "terms": {
+            nested_pair: 1, nested_generic: -1, flat_pair: -1, flat_generic: 1,
+        }},
+    ]
 
 
 def comparison_plan(conditions):
+    if any("goal_layout" in row for row in conditions):
+        return goal_comparison_plan(conditions)
     arms, joint = {}, {}
     for row in conditions:
         left, right = row["guides"]
@@ -83,19 +103,54 @@ def score_findings(reported, reference):
     }
 
 
-def variant_scores(trials, variants, repeats):
-    scores = {
-        (row["case"], row["repeat"]): row["objective"].get("decision_correct", False)
-        and row["objective"].get("findings_exact_match", True)
-        for row in trials if "objective" in row
-    }
+def variant_scores(scores, variants, repeats):
     paired = {}
+    known_failures = set()
     for family, cases in variants.items():
         for repeat in range(1, repeats + 1):
-            keys = [(case, repeat) for case in cases]
-            if all(key in scores for key in keys):
-                paired[family, repeat] = all(scores[key] for key in keys)
-    return paired
+            outcomes = [scores.get((case, repeat)) for case in cases]
+            if None not in outcomes:
+                paired[family, repeat] = all(outcomes)
+            elif False in outcomes:
+                known_failures.add((family, repeat))
+    return paired, known_failures
+
+
+def planned_variant_bounds(terms, scores, known_failures, families, repeats):
+    """Bound an equal-family contrast over all planned variant groups."""
+    count = len(families) * repeats
+    if not count:
+        return None
+    lower = upper = 0
+    for family in families:
+        for repeat in range(1, repeats + 1):
+            key = family, repeat
+            for arm, weight in terms.items():
+                score = scores[arm].get(key)
+                if score is None and key not in known_failures[arm]:
+                    lower += min(0, weight)
+                    upper += max(0, weight)
+                else:
+                    contribution = weight * bool(score)
+                    lower += contribution
+                    upper += contribution
+    return {"lower": lower / count, "upper": upper / count}
+
+
+def summarize_goal_contexts(contexts, trials, actions, repeats):
+    summary = {}
+    for context in GOAL_CONTEXTS:
+        cases = {case for case, label in contexts.items() if label == context}
+        observed = [score for (case, _), score in actions.items() if case in cases]
+        decisions = [row["goal_diagnostics"] for row in trials
+                     if row["case"] in cases and "goal_diagnostics" in row]
+        summary[context] = {
+            "planned": len(cases) * repeats, "scored": len(observed), "correct": sum(observed),
+            "valid_decisions": len(decisions),
+            "constraint_violations": sum(item["constraint_violation"] for item in decisions),
+            "avoidable_deferrals": sum(item["avoidable_deferral"] for item in decisions),
+        }
+    return summary
 
 
 def summarize_trials(plan, results):
@@ -106,22 +161,29 @@ def summarize_trials(plan, results):
         by_family[family].append(case)
     variants = {family: cases for family, cases in by_family.items() if len(cases) > 1}
     variant_families = {family: family for family in variants}
+    goal_contexts = plan.get("goal_contexts")
     groups = {condition["id"]: [] for condition in plan["conditions"]}
     for row in results:
         groups[row["condition"]].append(row)
 
-    summaries, grades, outcomes, joint_success = [], {}, {}, {}
+    summaries, grades, outcomes, joint_success, known_failures = [], {}, {}, {}, {}
+    repeats = plan["repeats"]
     for condition, trials in groups.items():
         grades[condition] = {(row["case"], row["repeat"]): row["grade"]["score"]
                              for row in trials if "grade" in row}
         outcomes[condition] = {(row["case"], row["repeat"]): row["objective"]["passed"]
                                for row in trials if "objective" in row}
-        joint_success[condition] = variant_scores(trials, variants, plan["repeats"])
+        actions = {
+            (row["case"], row["repeat"]): row["objective"].get("decision_correct", False)
+            and row["objective"].get("findings_exact_match", True)
+            for row in trials if "objective" in row
+        }
+        joint_success[condition], known_failures[condition] = variant_scores(actions, variants, repeats)
         scores = grades[condition].values()
         objective = outcomes[condition].values()
         paired_variants = joint_success[condition].values()
         routes = [row["route_correct"] for row in trials if row["route_correct"] is not None]
-        summaries.append({
+        summary = {
             "condition": condition, "planned_trials": len(families) * plan["repeats"],
             "trials": len(trials), "completed": sum(row["status"] == "completed" for row in trials),
             "unstarted_trials": len(families) * plan["repeats"] - len(trials),
@@ -136,7 +198,10 @@ def summarize_trials(plan, results):
             "planned_variant_groups": len(variants) * plan["repeats"],
             "observed_variant_groups": len(paired_variants), "passed_variant_groups": sum(paired_variants),
             "route_checks": len(routes), "correct_routes": sum(routes),
-        })
+        }
+        if goal_contexts:
+            summary["goal_contexts"] = summarize_goal_contexts(goal_contexts, trials, actions, repeats)
+        summaries.append(summary)
 
     contrasts, paired = [], []
     for contrast in plan["contrasts"]:
@@ -144,6 +209,10 @@ def summarize_trials(plan, results):
         grade = matched_effect(terms, grades, families, plan["repeats"])
         objective = matched_effect(terms, outcomes, outcome_families, plan["repeats"])
         variant_joint = matched_effect(terms, joint_success, variant_families, plan["repeats"])
+        if goal_contexts:
+            variant_joint["planned_outcome_bounds"] = planned_variant_bounds(
+                terms, joint_success, known_failures, variants, repeats,
+            )
         contrasts.append({**contrast, "judge_score": grade, "objective_success": objective,
                           "paired_variant_success": variant_joint})
         if list(terms.values()) == [1, -1] and grade["matched_trials"]:

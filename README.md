@@ -31,9 +31,21 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-Use `--case` more than once to select several cases. Select a case split with `--split`, which defaults to `development`. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
+Use `--case` more than once to select several cases. The quick, focal, and screen designs default to the `development` split. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
 Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge receives the final response and fixed reference evidence. Its request leaves out condition, candidate model, and trace metadata. Candidate attempts are saved before grading starts. Repeat a `run` command with `--resume` after an interruption. Use `grade` to score saved candidates separately. [Evaluation playbook](knowledge/evaluation.md)
+
+## Run the goal layout study
+
+The `hierarchy` design crosses flat and nested goals with generic guidance and one fixed framework assignment. The same goal statements appear in both layouts. The default cases include six matched families in customer service, sales, and invoice approval. One repeat schedules 48 trajectories and 144 candidate calls. The primary endpoint requires correct action on both variants of each family under generic guidance.
+
+```sh
+python3 workflow_eval.py plan --design hierarchy
+python3 workflow_eval.py demo --design hierarchy --output hierarchy-demo.json
+python3 workflow_eval.py handoffs hierarchy-demo.json --output hierarchy-handoffs.json
+```
+
+Run a live pilot with `python3 workflow_eval.py run --design hierarchy --model "openai:YOUR_MODEL_ID" --output hierarchy.json`. Add an independent judge with `grade` when rubric scores are needed. Use `--comparison goal_layout` to schedule just the two generic arms. The result reports paired action success, hard-constraint violations, avoidable deferrals, and sensitivity to missing outcomes. [Study plan and budget](knowledge/experiment.md#goal-layout-study)
 
 ## Run the triage research pilot
 
@@ -55,7 +67,7 @@ python3 workflow_eval.py run --split research --design focal \
 python3 workflow_eval.py grade triage.json --judge "anthropic:YOUR_JUDGE_MODEL_ID"
 ```
 
-Use `handoffs triage.json --output handoffs.json` with a fresh filename to export the notes received by the final agent and six calibration examples. Set the `label` fields in a copy of the packet, then pass that copy to `handoffs triage.json --labels LABELED.json` to see agreement, coverage, and results by guide assignment. This requires zero model calls. Optional final-answer grading uses up to four judge calls. Controlled replay uses two final-stage calls per eligible context, up to eight for the pilot. Inspect the exact paired inputs and exclusions with `replay triage.json --plan` before choosing an output file for execution. [Study protocol](PROTOCOL.md)
+Use `handoffs triage.json --output handoffs.json` with a fresh filename to export the notes received by the final agent and six calibration examples. Set the `label` fields in a copy of the packet, then pass that copy to `handoffs triage.json --labels LABELED.json` to see agreement, coverage, and results by guide assignment. This requires zero model calls. Optional final-answer grading uses up to four judge calls. Controlled replay rebuilds both notes from fixture evidence in each treatment and varies only the controlling result. It uses up to eight final-stage calls. Inspect the paired inputs and exclusions with `replay triage.json --plan`. [Study protocol](PROTOCOL.md)
 
 Edit `data/workflow_cases.json` to add cases and `data/frameworks.json` to revise the cards. Use `--case-file PATH --split SPLIT` to run a separate case set. Assign related cases the same `base_case` and `split`. Keep the task, evidence, and rubric fixed across conditions. [Confirmation protocol](knowledge/experiment.md)
 
@@ -88,7 +100,7 @@ To add another set of matched scenarios, keep each base case and its variants in
 - [Study protocol](PROTOCOL.md) defines the treatment matrix, outcome graders, and confirmatory contrasts.
 - [OKF documentation](knowledge/index.md) includes the methodology audit and the arXiv comparison.
 - [Paper outline](PAPER_OUTLINE.md) connects the research questions to the analysis, figures, and related work.
-- [Workflow cases](data/workflow_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
+- [Workflow cases](data/workflow_cases.json), [goal layout cases](data/goal_hierarchy_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
 - [PaperOrchestra inputs](raw_materials/) contain `idea_sparse.md` and `experimental_log.md`. Use the workflow run's JSON summary and paired comparisons when filling in the log. The simulator report command can create a run-specific log and CSV tables. [PaperOrchestra workflow](https://github.com/google-research/paper-orchestra)
 
 The condition report includes three focal comparisons by default. To add another, use `--compare` with the exact condition IDs printed by `plan`. Quote IDs containing `->` in the shell.

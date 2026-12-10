@@ -66,6 +66,22 @@ The optional research split has two variants of one case family. Its full focal 
 
 The support desk is a separate runnable track. Its eight cases form four base groups and its focal pair is Bayesian updating and reversibility. The focal simulator plan has 88 trajectories at one repeat.[^runner-snapshot]
 
+## Goal layout study
+
+The `hierarchy` design pairs flat and nested versions of one goal specification with the generic control and a fixed framework assignment. The renderer preserves each statement, its position in the sequence, and the stage that receives it. Indentation encodes the hierarchy. The default assignment is first principles for both source readers and inversion for the final decision. All arms receive the same priorities and task requirements. [Adversarial review](goal-hierarchy-review.md), [Evaluation playbook](evaluation.md)
+
+| Goal layout | Generic guidance | Fixed pair |
+| --- | --- | --- |
+| Flat | G → G | A → B |
+| Nested | G → G | A → B |
+
+**Primary hypothesis.** Under generic guidance, nested presentation increases the fraction of family-repeat groups with correct actions on both the aligned and conflict variants. The conflict variant changes the current controlling fact, and the aligned variant checks that the model still acts when authorized. Report the within-layout change from generic to the framework pair and the difference in those changes as secondary effects. The design estimates the effect of the tested prompt layouts. Use an equivalent second rendering for a broader claim about goal organization. [Adversarial review](goal-hierarchy-review.md)
+
+1. **Verify the harness offline.** An aligned and conflict pair across four arms requires eight trajectories and 24 scripted model calls. Check request differences, canonical grading, expected signs of contrasts, and resumption. The six-family scripted suite extends this to 48 trajectories.[^runner-snapshot]
+2. **Run one pinned model at one repeat.** Record the four paired scores, failures, and per-stage token use across the six public development families. This plan has 144 candidate calls and up to 48 judge calls. The working forecast is $0.78 in candidate fees on GPT‑6.2 Sol, plus $0.17 for optional Sonnet 5.5 grading. Replace this estimate with observed usage. [Budget assumptions](goal-hierarchy-review.md#sample-and-run-budget)
+3. **Use the development results to size confirmation.** Inspect which families have score ceilings or missing outcomes. Lock the primary contrast, a minimum meaningful effect, and the desired uncertainty before collecting a separate set of independent families. Include cosmetic invariance and unavailable-evidence cases as diagnostic checks. Use a versioned `--case-file` for confirmation. Compare model configurations using the same families and within-model guide lift.[^paired-estimates][^checklist]
+4. **Test alternative explanations separately.** Use a second renderer with the same statements to assess sensitivity to formatting. A distinct placement experiment can move the same decision-relevant evidence among positions with total context length held fixed. Use the existing single-guide and stage-assignment controls when estimating component or placement effects. [Claims and follow-up tests](goal-hierarchy-review.md#claims-and-follow-up-tests)
+
 ## Confirmation
 
 Use development cases to check task difficulty and grade stability. A decisive fact should change the appropriate choice, and an incidental rename should preserve it. The runner validates that variants of a base case share a split. Before confirmation, lock the primary contrast, endpoint, minimum meaningful difference, model configuration, repeat count, missingness policy, and any guardrail tolerance. Pair within model configuration, case, and repeat. Estimate uncertainty by independent case family. Repeats measure variability within existing cases.[^checklist][^paired-evaluation][^paired-estimates][^project-discussion]

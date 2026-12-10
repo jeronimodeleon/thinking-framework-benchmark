@@ -3,6 +3,7 @@
 ## 2026-12-09
 
 * **Adversarial research review** Audited the goal hierarchy proposal and documented scripted runner findings, scenario checks, and a four-arm development design in the [goal hierarchy review](goal-hierarchy-review.md).
+* **Goal layout pilot** Added the four-arm plan, six paired case families, canonical grading, and paired outcome bounds. Revised controlled replay to hold the other prerequisite facts fixed. [Study plan](experiment.md#goal-layout-study)
 
 ## 2026-12-08
 

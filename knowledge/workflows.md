@@ -40,9 +40,11 @@ The three supplier cases share one base family. The separate support desk simula
 
 The optional research split reuses parallel research and synthesis. Its two triage cases share a base family and differ in one replication result. The final agent returns an eligible shortlist and a rollout decision. The [research agent review](research-agents.md) describes the fixture and its diagnostic use.[^runner-snapshot]
 
+The goal layout study uses two source readers and a final decision stage. Six independent development families cover the refund window, replacement inventory reservations, sales consent, the priority of speed versus cost, partial invoice payment, and duplicate settlement. Each family has two variants linked by a change to one evidentiary fact. The judge sees the same canonical task in each layout. [Study plan](experiment.md#goal-layout-study)
+
 ## Proposed business coverage
 
-The ten cases below are coverage targets. Customer service led primary use cases in LangChain's sample. McKinsey's respondents most often reported scaling agents in IT, knowledge management, and software engineering. Anthropic's survey highlighted expected impact in customer service, marketing and sales, software development, and operations. The selection spans different decisions and outcomes the repo can grade.[^langchain-survey][^mckinsey-survey][^anthropic-survey][^project-discussion]
+The ten areas below describe coverage targets for the benchmark. Customer service led primary use cases in LangChain's sample. McKinsey's respondents most often reported scaling agents in IT, knowledge management, and software engineering. Anthropic's survey highlighted expected impact in customer service, marketing and sales, software development, and operations. The selection spans different decisions and outcomes the repo can grade.[^langchain-survey][^mckinsey-survey][^anthropic-survey][^project-discussion]
 
 | Business area | Local workflow to build | Outcome |
 | --- | --- | --- |

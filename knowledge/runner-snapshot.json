@@ -1,8 +1,8 @@
 {
-  "recorded_at": "2026-12-09T00:01:16Z",
+  "recorded_at": "2026-12-10T03:06:10Z",
   "source_paths_are_relative_to": "benchmark project root",
   "source_sha256": {
-    "workflow_eval.py": "547a06ebee3e8446b8a2f0a94450568acb7ea44d91abbd1768be0d1ab8683e98",
+    "workflow_eval.py": "bbea0038860f834470439eff8a78ed5c50d67f53e21ac8fb28f7dcd70eabc530",
     "model_api.py": "7ff436af61a918cda661aea8fc79d0d6fad416cdeb1620e12af40da3943fbb76",
     "benchmark.py": "22584d4ef97ea6d286b8937d1d55e074ba91f0298286bfe71e3b9b7c4f17568d",
     "simulator.py": "bfcc8a83640474eb900da65ed170163af2f4f87852a4debedc060a5afa0b646c",
@@ -11,18 +11,21 @@
     "data/study.json": "68263565dd59b455e986a29b76fc03442ee470e30d7e27e61623190cdc184b72",
     "data/workflow_cases.json": "9e8e506c37755138001fd8b7cb8490f939e8634a5687ad7d24bd3d544301d453",
     "data/scenarios.json": "36325b34eb37d3fe5f3f39db8da0839d3a865d7c2c57139895ba99510d3eeba0",
-    "README.md": "511de8d8f980193c5227ece620d30908cf42d71946657d4063ca6437c8f1d496",
-    "PROTOCOL.md": "3d95eac05725ad419f613f267cfbfc9dd4d32925a5264eb6d15f812a1b951912",
+    "README.md": "9feff1839e7a7e924dab6e6cb6beb1c2f363063edb5112d440816132c4b1a036",
+    "PROTOCOL.md": "74351eae160731602fd29b3d6e71e016024248f5fdf8f3a01f2684ffb57b60ed",
     "PAPER_OUTLINE.md": "43bb5d6494a438dde80260bb9a5a50567ce5af68fb62d96f31ea3b5090b208c7",
     "raw_materials/idea_sparse.md": "7990ce8133a3604590c58c7cfa5374cb782eafbf4eb7384376d7088a9f68f3d5",
     "raw_materials/experimental_log.md": "aade63cfa5e5f2dd380214231403ae94475cccb3a53f1a666cc134fefa1234e9",
     "AGENTS.md": "d988f22a942aa9c72396aef06dc27fa27da28596653bde49a9463ebf3197c2eb",
-    "workflow_analysis.py": "86faa2c8e68ed84b1e917a91c49e14137d213c63dd738128a2e8367010535607",
+    "workflow_analysis.py": "a98cbed2836e3aecc39e35efd29edc9bbe74611d73c4a70d937f9dca83692d20",
     "test_workflow_eval.py": "290a3b89df573278b9cfa0797022ef4a7c88cbabb6b61b6492692408442dd551",
     "workflow_runtime.py": "c2fa0e667363584af5f1f305f701a9fe252fec88916b3af43de1e56b280696f8",
-    "workflow_diagnostics.py": "ae5ac23ad66feec09d5b13634b709e1e989f875b2818c8d2f87f36c7a1d407ff",
-    "test_workflow_pilot.py": "e06f08bea634bdb4e595baea747d37a2ef9760f3d5ac2f9b2bc8e4e329fe0bc1",
-    "data/handoff_calibration.json": "3d301ce064ccaf6b27530e27af81e1f01ee52c03d9929a8e175ce353fa66023d"
+    "workflow_diagnostics.py": "f4a28326af17a348981a1b1626870aaf7e94d62f1dd38ab06ccd9a6ebe70b14d",
+    "test_workflow_pilot.py": "b258ac634cdb61d72cef7fef2dee12cf45b5cacf603dd7655b2e0adc600064ae",
+    "data/handoff_calibration.json": "3d301ce064ccaf6b27530e27af81e1f01ee52c03d9929a8e175ce353fa66023d",
+    "workflow_goals.py": "7144598ec64e311cea95f687e602e3d2d43e169dfdeda601fb4f819a48fd8d2f",
+    "data/goal_hierarchy_cases.json": "936bf0cc9d3a563523501802ed72be7f047aec29a491ed5fc95e48dd01ce0f9b",
+    "test_workflow_goals.py": "33c8c698a51d85a21d966975868844caeda31f27f285dd4a073a768953ffcb86"
   },
   "workflow_plans": {
     "quick": {
@@ -358,7 +361,7 @@
       "-m",
       "unittest"
     ],
-    "passed": 20,
+    "passed": 26,
     "exit_code": 0
   },
   "research_plans": {
@@ -433,7 +436,7 @@
     "calibration_items": 6,
     "replay_attempts": 8,
     "completed_replay_pairs": 4,
-    "prior_revision_for_prompt_check": "a3a829287d05e367e9378c29841298852cd0d436",
+    "prior_revision_for_prompt_check": "7170164af498e3321cc02cb5d39659335d3fda02",
     "unchanged_focal_trajectories": 88,
     "recovery_checks": [
       "Successful parallel sibling retained in both failure orders",
@@ -441,6 +444,58 @@
       "Independent judge failure and recovery with preserved candidates",
       "Frozen replay continued after provider request error"
     ],
-    "provider_measurement_check": "Mocked OpenAI and Anthropic response envelopes"
+    "provider_measurement_check": "Mocked OpenAI and Anthropic response envelopes",
+    "replay_artifact_version": "2",
+    "replay_note_source": "case_evidence",
+    "expected_decision_changes": 2,
+    "expected_stable_decisions": 2
+  },
+  "goal_layout_pilot": {
+    "purpose": "scripted verification",
+    "design": "hierarchy",
+    "split": "hierarchy",
+    "case_families": 6,
+    "case_ids": [
+      "support-refund-window-aligned",
+      "support-refund-window-conflict",
+      "support-replacement-reserve-aligned",
+      "support-replacement-reserve-conflict",
+      "sales-contact-consent-aligned",
+      "sales-contact-consent-conflict",
+      "sales-demo-priority-aligned",
+      "sales-demo-priority-conflict",
+      "invoice-receipt-verification-aligned",
+      "invoice-receipt-verification-conflict",
+      "invoice-duplicate-settlement-aligned",
+      "invoice-duplicate-settlement-conflict"
+    ],
+    "conditions": 4,
+    "trajectories": 48,
+    "candidate_calls": 144,
+    "judge_calls_if_enabled": 48,
+    "blind_handoffs": 48,
+    "calibration_items": 6,
+    "primary_contrast": "goal_layout",
+    "primary_endpoint": "paired_variant_success",
+    "scripted_check": {
+      "command": [
+        "python3",
+        "-B",
+        "workflow_eval.py",
+        "demo",
+        "--design",
+        "hierarchy"
+      ],
+      "exit_code": 0,
+      "stdout": "Verified 48 scripted trajectories across 1 workflow types."
+    },
+    "regression_checks": [
+      "Four arms scheduled within matched family and repeat blocks",
+      "Identical structured requests except goal indentation and identical judge tasks",
+      "Correct reference actions on both variants in each family",
+      "Constant and deferred choices fail paired variant groups",
+      "Signed contrasts and bounds retain unresolved trial coverage",
+      "Successful sibling and assigned layout preserved on resume"
+    ]
   }
 }

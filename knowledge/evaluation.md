@@ -33,6 +33,19 @@ Use code checks for outcomes with a defined answer, and apply a case rubric to o
 - **Process** Record the structured request, schema, guide IDs, evidence IDs, handoffs, and response for each stage. A candidate transport error stops scheduling after both workers finish the current parallel step. Empty stage slots denote unstarted calls. Candidate and judge attempts have separate counts, timings, and provider-reported usage.[^repository-docs]
 - **Comparison** Form each contrast from matched case and repeat results within all its required arms. Average repeats within cases and variants within base families, then weight families equally. Report matched coverage for each endpoint and retain the planned denominator after interruptions.[^repository-docs]
 
+## Goal layout study
+
+```sh
+python3 workflow_eval.py plan --design hierarchy
+python3 workflow_eval.py demo --design hierarchy --output hierarchy-demo.json
+python3 workflow_eval.py run --design hierarchy --model "openai:YOUR_MODEL_ID" --output hierarchy.json
+python3 workflow_eval.py handoffs hierarchy.json --output hierarchy-handoffs.json
+```
+
+The default goal layout plan uses the `hierarchy` split in `data/goal_hierarchy_cases.json`. It runs flat and nested tasks under generic guidance and a fixed guide pair. Use `--case` for both variants of one family to verify all four cells in 24 candidate calls. Use `--case-file PATH --split SPLIT` to run another matched suite. A goal case provides a shared `goal_spec`, a `goal_context` of aligned or conflict, and an exact action reference. The judge always receives the canonical flat version of the task.[^repository-docs]
+
+The primary contrast's `paired_variant_success` field reports matched family-repeat groups. A group passes when both actions and any required finding sets are correct. `planned_outcome_bounds` reports the minimum and maximum contrast over all scheduled groups under the unresolved binary outcomes. Known failures force a group to fail. The bounds describe missingness sensitivity within the scheduled families. Inspect `goal_contexts` in each condition summary for valid decisions, constraint violations, and avoidable deferrals. The `handoffs` report uses the received notes to assess source and fact transfer separately.[^repository-docs]
+
 ## Support desk simulator
 
 The grader divides true urgent tickets answered by their 15-minute deadline by all true urgent tickets with deadlines before the 120-minute horizon. It tracks staffing violations and borrowed staff-minutes. A development pass requires at least 90% on-time urgent service, coverage of billing, compliance with the staff cap, and a valid decision. The report also includes the share of cases that pass every repeat.[^repository-docs][^anthropic-evals]
@@ -86,13 +99,13 @@ For a live artifact, export the blind notes with `handoffs RUN.json --output bli
 python3 workflow_eval.py handoffs RUN.json --labels labeled-notes.json --output handoff-report.json
 ```
 
-Run `replay RUN.json --plan` to inspect the scheduled model requests and exclusions. Review each omitted input for equivalent mentions of the R2 result in the preserved context. The runner checks the removed excerpt and screens explicit co-mentions of T12 and its replication in the other note. Each eligible context has two candidate calls with the source run's model and limits. Run `replay RUN.json --output REPLAY.json` to execute and add `--resume` after an interruption. The result measures decision changes, selection of the decisive finding, exact decision and shortlist scores, and paired coverage. The replay's omitted condition accepts continuing the pilot with T11 as the only verified qualifying change.[^repository-docs]
+Run `replay RUN.json --plan` to inspect the scheduled model requests and exclusions. Both treatments derive their notes from the saved fixture evidence. Review the omitted input for equivalent mentions of the R2 result. Each eligible context has two candidate calls with the source run's model and limits. Run `replay RUN.json --output REPLAY.json` to execute and add `--resume` after an interruption. The summary reports exact action and shortlist success for expected changes and expected stability, along with coverage. The omitted condition accepts continuing the pilot with T11 as the only verified qualifying change.[^repository-docs]
 
 Resource summaries tally measured request durations and provider-reported token fields by model for each phase. Each token total includes its reporting coverage. Record the resolved model and stop reason where available. For a finished parallel trajectory, critical-path call time is the longer of the two successful worker durations plus the final duration. This call-time measure excludes checkpoint overhead and time between attempts.[^repository-docs]
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, and 294 screen trajectories in the default split, and four stage-assignment trajectories in the research split. Regression tests cover paired-variant success, blind labeling and calibration, the exact replay change, parallel sibling preservation, stage and judge recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, and four research stage-assignment trajectories. Regression tests cover goal layout isolation, canonical grading, paired scores with missing variants, blind labeling, exact replay changes, stage and judge recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

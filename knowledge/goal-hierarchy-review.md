@@ -57,6 +57,8 @@ These probes cover planned contrasts, candidate and judge requests, the structur
 
 ## Four-arm development study
 
+The runner implements this design as `--design hierarchy` with six matched families and a common canonical judge task. The scripted review findings refer to the earlier revision identified in the source list. [Current study plan](experiment.md#goal-layout-study), [Offline verification](runner-snapshot.json)
+
 Encode one canonical specification per case with the global objective, priority and prerequisite relationships, stage responsibilities, allowed actions, and escalation rules. Render it as peer statements or nested goals in the same candidate request field. Use identical explicit precedence, duties, evidence, and feedback in both versions. Match placement, statement order, repetition, and approximate token length. Preserve the serialized requests and test that the judge receives the same canonical task, evidence, and rubric for a fixed answer.[^runner][^formatting]
 
 | Goal representation | Active generic control | Fixed framework assignment |

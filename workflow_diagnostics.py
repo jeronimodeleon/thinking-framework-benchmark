@@ -5,7 +5,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from random import Random
-import re
 
 from benchmark import ROOT
 from workflow_analysis import matched_effect, score_findings, trial_key
@@ -18,25 +17,28 @@ LABELS = ("correct", "missing", "wrong", "conflicting")
 RECEIVED_STATUSES = {"completed", "invalid_output"}
 HANDOFF_INSTRUCTIONS = (
     "Compare the received notes with the reference fact. "
-    "Label correct when the notes convey its source, finding, metric, direction, value, and unit "
+    "Label correct when the notes convey the source, subject, and required value, including units where applicable, "
     "without a conflicting claim. Label missing when the result or a required detail is absent, "
     "including notes that only mention the record or threshold. "
-    "Label wrong when a reported result misstates any of those details. "
-    "Label conflicting when the notes report incompatible results for the same replication. "
+    "Label wrong when a reported fact misstates any of those details. "
+    "Label conflicting when the notes make incompatible claims about the same observation. "
     "The worker's stage label may identify the source when the note does not claim another source. "
-    "An initial trial and an independent replication are distinct observations."
+    "Distinguish current records from historical records and initial trials from replications."
 )
 
 
 def validate_handoff_probe(case):
     probe = case["handoff_probe"]
-    if case["workflow"] != "parallel" or "eligible_findings" not in case.get("outcome", {}):
-        raise ValueError("A replay fixture needs a parallel case with finding scores.")
     sources = {record["id"]: record["text"] for record in case["evidence"]}
+    if case["workflow"] != "parallel" or not probe["reference"].strip() or probe["source_id"] not in sources:
+        raise ValueError(f"Define a reference fact from an assigned parallel source for {case['id']}.")
+    if "replay" not in probe:
+        return
+    if "eligible_findings" not in case.get("outcome", {}):
+        raise ValueError("A replay fixture needs a parallel case with finding scores.")
     replay = probe["replay"]
     present, omitted = replay["present_excerpt"], replay["omitted_excerpt"]
-    if (not probe["reference"].strip() or not probe["finding_id"].strip()
-            or probe["source_id"] not in sources
+    if (not probe["finding_id"].strip()
             or not omitted or not present.startswith(omitted) or present == omitted
             or sources[probe["source_id"]].count(present) != 1):
         raise ValueError(f"Define a unique removable fact in {case['id']}.")
@@ -160,40 +162,32 @@ def summarize_handoffs(run, packet, targets, truth, submitted):
     }
 
 
-def overlap_in_other_notes(notes, probe):
-    item = re.compile(rf"\b{re.escape(probe['finding_id'])}\b", re.IGNORECASE)
-    source = re.compile(rf"\b(?:{re.escape(probe['source_id'])}|replicat\w*)\b", re.IGNORECASE)
-    return any(item.search(clause) and source.search(clause)
-               for note in notes for clause in re.split(r"[.!?;\n]", note["answer"]))
-
-
 def replay_plan(run):
     contexts, exclusions, schedule = [], [], []
     for row, case, result in probe_trials(run):
+        probe = case["handoff_probe"]
+        if "replay" not in probe:
+            continue
         final = final_attempt(result)
         if final is None:
             exclusions.append({**row, "reason": "final_request_unavailable"})
             continue
-        probe = case["handoff_probe"]
         source = probe["source_id"]
         replay = probe["replay"]
         expected_stage = f"researcher:{source}"
         original = final["request"]
-        target = [index for index, note in enumerate(original["handoffs"]) if note["stage"] == expected_stage]
-        if len(target) != 1 or original["evidence"]:
+        notes = {f"researcher:{record['id']}": f"{record['id']}: {record['text']}" for record in case["evidence"]}
+        stages = [note["stage"] for note in original["handoffs"]]
+        if len(stages) != len(notes) or set(stages) != notes.keys() or original["evidence"]:
             exclusions.append({**row, "reason": "unexpected_final_inputs"})
             continue
-        other_notes = [note for note in original["handoffs"] if note["stage"] != expected_stage]
-        record = next(item["text"] for item in case["evidence"] if item["id"] == source)
-        present = deepcopy(original)
-        present["handoffs"][target[0]]["answer"] = f"{source}: {record}"
+        present = {**original, "handoffs": [{"stage": stage, "answer": notes[stage]} for stage in stages]}
         omitted = deepcopy(present)
-        omitted["handoffs"][target[0]]["answer"] = f"{source}: " + record.replace(
+        omitted["handoffs"][stages.index(expected_stage)]["answer"] = notes[expected_stage].replace(
             replay["present_excerpt"], replay["omitted_excerpt"], 1,
         )
-        if (replay["present_excerpt"].strip() in json.dumps(omitted, ensure_ascii=False)
-                or overlap_in_other_notes(other_notes, probe)):
-            exclusions.append({**row, "reason": "possible_fact_in_unmodified_context"})
+        if replay["present_excerpt"].strip() in json.dumps(omitted, ensure_ascii=False):
+            exclusions.append({**row, "reason": "fact_excerpt_remains_in_prompt"})
             continue
 
         base = case["outcome"]
@@ -213,7 +207,7 @@ def replay_plan(run):
         raise ValueError("This run has no cases with replay fixtures.")
     seed = run["plan"]["seed"]
     Random(seed).shuffle(schedule)
-    return {"seed": seed, "candidate_calls": len(schedule), "contexts": contexts,
+    return {"seed": seed, "note_source": "case_evidence", "candidate_calls": len(schedule), "contexts": contexts,
             "exclusions": exclusions, "schedule": schedule}
 
 
@@ -221,8 +215,12 @@ def summarize_replay(plan, results):
     observed = {(row["context"], row["treatment"]): row["attempts"][-1] for row in results
                 if row["attempts"] and row["attempts"][-1]["status"] in RECEIVED_STATUSES}
     pairs = []
+    by_expected_behavior = {key: {"planned": 0, "completed": 0, "passed": 0} for key in ("change", "stable")}
     for context in plan["contexts"]:
         key = context["id"]
+        expected = context["expected"]
+        behavior = "change" if expected["present"]["decision"] != expected["omitted"]["decision"] else "stable"
+        by_expected_behavior[behavior]["planned"] += 1
         present, omitted = (observed.get((key, treatment), {}) for treatment in ("present", "omitted"))
         if present.get("status") != "completed" or omitted.get("status") != "completed":
             continue
@@ -230,10 +228,14 @@ def summarize_replay(plan, results):
         models = [original_model, *((item.get("provider") or {}).get("model") for item in (present, omitted))]
         left, right = present["output"], omitted["output"]
         target = context["finding_id"]
+        passed = left["passed"] and right["passed"]
+        by_expected_behavior[behavior]["completed"] += 1
+        by_expected_behavior[behavior]["passed"] += passed
         pairs.append({
             "context": key, "case": context["case"], "condition": context["condition"], "repeat": context["repeat"],
             "resolved_models_match": len(set(models)) == 1 if all(models) else None,
             "decision_changed": left["decision"] != right["decision"],
+            "expected_decision_behavior": behavior, "passed": passed,
             "present_target_selected": target in left["findings"],
             "omitted_target_selected": target in right["findings"],
             "present_passed": left["passed"], "omitted_passed": right["passed"],
@@ -257,6 +259,7 @@ def summarize_replay(plan, results):
         "present_passed": sum(row["present_passed"] for row in pairs),
         "omitted_passed": sum(row["omitted_passed"] for row in pairs),
         "mismatched_resolved_model_pairs": sum(row["resolved_models_match"] is False for row in pairs),
+        "by_expected_decision_behavior": by_expected_behavior,
         "by_treatment": by_treatment,
         "pairs": pairs,
     }
@@ -328,7 +331,7 @@ def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
     if run["source_sha256"] != source_hashes:
         raise ValueError("Replay from the same source revision that recorded the final requests.")
     definition = {
-        "version": "1", "source_run_id": run["id"], "source_sha256": source_hashes,
+        "version": "2", "source_run_id": run["id"], "source_sha256": source_hashes,
         "model": run["model"], "request_settings": run["request_settings"], "plan": plan,
     }
     with locked_artifact(args.output):
