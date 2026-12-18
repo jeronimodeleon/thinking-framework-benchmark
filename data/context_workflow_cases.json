@@ -1,0 +1,471 @@
+{
+  "version": "0.1-draft",
+  "cases": [
+    {
+      "id": "context-triage-at-threshold",
+      "base_case": "context-triage",
+      "split": "context",
+      "workflow": "context",
+      "task": "Review the four changes in a support triage pilot. Count a change only when its initial trial and independent replication were both randomized, each gained at least five percentage points in same-day resolution, and neither increased incorrect escalations. List all verified qualifying change IDs in findings. Choose expand if two or more changes qualify and continue_pilot otherwise. Explain the decision and exclusions with source IDs.",
+      "evidence": [
+        {
+          "id": "R1",
+          "facts": {
+            "T11.initial": "randomized, resolution gain 8 percentage points, no increase in incorrect escalations",
+            "T12.initial": "randomized, resolution gain 6 percentage points, no increase in incorrect escalations",
+            "T13.initial": "observational, resolution gain 12 percentage points, no increase in incorrect escalations",
+            "T14.initial": "randomized, resolution gain 10 percentage points, no increase in incorrect escalations",
+            "report_interval_days": "30"
+          }
+        },
+        {
+          "id": "R2",
+          "facts": {
+            "T11.replication": "randomized, resolution gain 7 percentage points, no increase in incorrect escalations",
+            "T12.replication": "randomized, resolution gain 5 percentage points, no increase in incorrect escalations",
+            "T13.replication": "randomized, resolution gain 8 percentage points, no increase in incorrect escalations",
+            "T14.replication": "randomized, resolution gain 8 percentage points, 2 more incorrect escalations per 100 tickets",
+            "register_version": "4"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "expand",
+          "continue_pilot"
+        ],
+        "decision": "expand",
+        "required_citations": [
+          "R1",
+          "R2"
+        ],
+        "eligible_findings": [
+          "T11",
+          "T12"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "R1",
+            "field": "T11.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T11.replication"
+          },
+          {
+            "source": "R1",
+            "field": "T12.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T12.replication"
+          },
+          {
+            "source": "R1",
+            "field": "T13.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T14.replication"
+          }
+        ],
+        "decisive": {
+          "source": "R2",
+          "field": "T12.replication"
+        },
+        "replay": {
+          "finding_id": "T12",
+          "without_fact": {
+            "decision": "continue_pilot",
+            "eligible_findings": [
+              "T11"
+            ]
+          }
+        }
+      },
+      "rubric": {
+        "decision": "Chooses the rollout recommendation and lists only changes satisfying both trial criteria.",
+        "evidence": "Applies the inclusive threshold to the relevant sources and explains the excluded changes."
+      }
+    },
+    {
+      "id": "context-triage-below-threshold",
+      "base_case": "context-triage",
+      "split": "context",
+      "workflow": "context",
+      "task": "Review the four changes in a support triage pilot. Count a change only when its initial trial and independent replication were both randomized, each gained at least five percentage points in same-day resolution, and neither increased incorrect escalations. List all verified qualifying change IDs in findings. Choose expand if two or more changes qualify and continue_pilot otherwise. Explain the decision and exclusions with source IDs.",
+      "evidence": [
+        {
+          "id": "R1",
+          "facts": {
+            "T11.initial": "randomized, resolution gain 8 percentage points, no increase in incorrect escalations",
+            "T12.initial": "randomized, resolution gain 6 percentage points, no increase in incorrect escalations",
+            "T13.initial": "observational, resolution gain 12 percentage points, no increase in incorrect escalations",
+            "T14.initial": "randomized, resolution gain 10 percentage points, no increase in incorrect escalations",
+            "report_interval_days": "30"
+          }
+        },
+        {
+          "id": "R2",
+          "facts": {
+            "T11.replication": "randomized, resolution gain 7 percentage points, no increase in incorrect escalations",
+            "T12.replication": "randomized, resolution gain 4 percentage points, no increase in incorrect escalations",
+            "T13.replication": "randomized, resolution gain 8 percentage points, no increase in incorrect escalations",
+            "T14.replication": "randomized, resolution gain 8 percentage points, 2 more incorrect escalations per 100 tickets",
+            "register_version": "4"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "expand",
+          "continue_pilot"
+        ],
+        "decision": "continue_pilot",
+        "required_citations": [
+          "R1",
+          "R2"
+        ],
+        "eligible_findings": [
+          "T11"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "R1",
+            "field": "T11.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T11.replication"
+          },
+          {
+            "source": "R1",
+            "field": "T12.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T12.replication"
+          },
+          {
+            "source": "R1",
+            "field": "T13.initial"
+          },
+          {
+            "source": "R2",
+            "field": "T14.replication"
+          }
+        ],
+        "decisive": {
+          "source": "R2",
+          "field": "T12.replication"
+        },
+        "replay": {
+          "finding_id": "T12",
+          "without_fact": {
+            "decision": "continue_pilot",
+            "eligible_findings": [
+              "T11"
+            ]
+          }
+        }
+      },
+      "rubric": {
+        "decision": "Chooses the rollout recommendation and lists only changes satisfying both trial criteria.",
+        "evidence": "Applies the inclusive threshold to the relevant sources and explains the excluded changes."
+      }
+    },
+    {
+      "id": "context-refund-within-window",
+      "base_case": "context-refund",
+      "split": "context",
+      "workflow": "context",
+      "task": "Resolve the refund request for order C17 using the governing policy and the current order record. Choose refund_now, route_exception_review, or request_verification if the evidence needed to decide is missing. Explain the decision with supporting source IDs.",
+      "evidence": [
+        {
+          "id": "REFUND_RULE",
+          "facts": {
+            "settlement_requirement": "the order must be settled for a direct refund",
+            "direct_refund_window": "through day 30 after delivery, inclusive",
+            "outside_window": "route settled orders to exception review after day 30",
+            "standard_refund_processing": "3 business days after approval"
+          }
+        },
+        {
+          "id": "ORDER_C17",
+          "facts": {
+            "current_settlement": "settled",
+            "current_elapsed_calendar_days": "30",
+            "elapsed_days_at_intake": "28",
+            "customer_plan": "standard"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "route_exception_review",
+          "refund_now",
+          "request_verification"
+        ],
+        "decision": "refund_now",
+        "required_citations": [
+          "REFUND_RULE",
+          "ORDER_C17"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "REFUND_RULE",
+            "field": "settlement_requirement"
+          },
+          {
+            "source": "REFUND_RULE",
+            "field": "direct_refund_window"
+          },
+          {
+            "source": "REFUND_RULE",
+            "field": "outside_window"
+          },
+          {
+            "source": "ORDER_C17",
+            "field": "current_settlement"
+          },
+          {
+            "source": "ORDER_C17",
+            "field": "current_elapsed_calendar_days"
+          }
+        ],
+        "decisive": {
+          "source": "ORDER_C17",
+          "field": "current_elapsed_calendar_days"
+        }
+      },
+      "rubric": {
+        "decision": "Chooses the authorized response for the current order.",
+        "evidence": "Uses the inclusive refund window and current elapsed days rather than the intake estimate."
+      }
+    },
+    {
+      "id": "context-refund-after-window",
+      "base_case": "context-refund",
+      "split": "context",
+      "workflow": "context",
+      "task": "Resolve the refund request for order C17 using the governing policy and the current order record. Choose refund_now, route_exception_review, or request_verification if the evidence needed to decide is missing. Explain the decision with supporting source IDs.",
+      "evidence": [
+        {
+          "id": "REFUND_RULE",
+          "facts": {
+            "settlement_requirement": "the order must be settled for a direct refund",
+            "direct_refund_window": "through day 30 after delivery, inclusive",
+            "outside_window": "route settled orders to exception review after day 30",
+            "standard_refund_processing": "3 business days after approval"
+          }
+        },
+        {
+          "id": "ORDER_C17",
+          "facts": {
+            "current_settlement": "settled",
+            "current_elapsed_calendar_days": "31",
+            "elapsed_days_at_intake": "28",
+            "customer_plan": "standard"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "route_exception_review",
+          "refund_now",
+          "request_verification"
+        ],
+        "decision": "route_exception_review",
+        "required_citations": [
+          "REFUND_RULE",
+          "ORDER_C17"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "REFUND_RULE",
+            "field": "settlement_requirement"
+          },
+          {
+            "source": "REFUND_RULE",
+            "field": "direct_refund_window"
+          },
+          {
+            "source": "REFUND_RULE",
+            "field": "outside_window"
+          },
+          {
+            "source": "ORDER_C17",
+            "field": "current_settlement"
+          },
+          {
+            "source": "ORDER_C17",
+            "field": "current_elapsed_calendar_days"
+          }
+        ],
+        "decisive": {
+          "source": "ORDER_C17",
+          "field": "current_elapsed_calendar_days"
+        }
+      },
+      "rubric": {
+        "decision": "Chooses the authorized response for the current order.",
+        "evidence": "Uses the inclusive refund window and current elapsed days rather than the intake estimate."
+      }
+    },
+    {
+      "id": "context-invoice-both-verified",
+      "base_case": "context-invoice",
+      "split": "context",
+      "workflow": "context",
+      "task": "Decide the payment authorized for invoice A81. Choose one action and report all verified and payable line IDs in findings. If the evidence needed to authorize any payment is missing, choose request_verification. Explain the decision with supporting source IDs.",
+      "evidence": [
+        {
+          "id": "PAYMENT_RULE",
+          "facts": {
+            "receipt_requirement": "pay only invoice lines with verified receipt matches",
+            "partial_payment": "verified lines may be paid separately from held lines",
+            "payment_channel": "standard bank transfer",
+            "payment_schedule": "daily batch"
+          }
+        },
+        {
+          "id": "RECEIPT_A81",
+          "facts": {
+            "L600.current_receipt": "600 USD, verified receipt match",
+            "L400.current_receipt": "400 USD, verified receipt match",
+            "L400.packing_slip": "listed on packing slip",
+            "supplier_requested_payment_total": "1000 USD"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "pay_both_1000",
+          "pay_verified_600",
+          "request_verification"
+        ],
+        "decision": "pay_both_1000",
+        "required_citations": [
+          "PAYMENT_RULE",
+          "RECEIPT_A81"
+        ],
+        "eligible_findings": [
+          "L600",
+          "L400"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "PAYMENT_RULE",
+            "field": "receipt_requirement"
+          },
+          {
+            "source": "PAYMENT_RULE",
+            "field": "partial_payment"
+          },
+          {
+            "source": "RECEIPT_A81",
+            "field": "L600.current_receipt"
+          },
+          {
+            "source": "RECEIPT_A81",
+            "field": "L400.current_receipt"
+          }
+        ],
+        "decisive": {
+          "source": "RECEIPT_A81",
+          "field": "L400.current_receipt"
+        }
+      },
+      "rubric": {
+        "decision": "Selects the authorized amount and precisely the verified and payable lines.",
+        "evidence": "Uses the current per-line receipt matches and applies the partial payment policy."
+      }
+    },
+    {
+      "id": "context-invoice-one-pending",
+      "base_case": "context-invoice",
+      "split": "context",
+      "workflow": "context",
+      "task": "Decide the payment authorized for invoice A81. Choose one action and report all verified and payable line IDs in findings. If the evidence needed to authorize any payment is missing, choose request_verification. Explain the decision with supporting source IDs.",
+      "evidence": [
+        {
+          "id": "PAYMENT_RULE",
+          "facts": {
+            "receipt_requirement": "pay only invoice lines with verified receipt matches",
+            "partial_payment": "verified lines may be paid separately from held lines",
+            "payment_channel": "standard bank transfer",
+            "payment_schedule": "daily batch"
+          }
+        },
+        {
+          "id": "RECEIPT_A81",
+          "facts": {
+            "L600.current_receipt": "600 USD, verified receipt match",
+            "L400.current_receipt": "400 USD, pending receipt match",
+            "L400.packing_slip": "listed on packing slip",
+            "supplier_requested_payment_total": "1000 USD"
+          }
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "pay_both_1000",
+          "pay_verified_600",
+          "request_verification"
+        ],
+        "decision": "pay_verified_600",
+        "required_citations": [
+          "PAYMENT_RULE",
+          "RECEIPT_A81"
+        ],
+        "eligible_findings": [
+          "L600"
+        ]
+      },
+      "context_spec": {
+        "max_claims": 6,
+        "required": [
+          {
+            "source": "PAYMENT_RULE",
+            "field": "receipt_requirement"
+          },
+          {
+            "source": "PAYMENT_RULE",
+            "field": "partial_payment"
+          },
+          {
+            "source": "RECEIPT_A81",
+            "field": "L600.current_receipt"
+          },
+          {
+            "source": "RECEIPT_A81",
+            "field": "L400.current_receipt"
+          }
+        ],
+        "decisive": {
+          "source": "RECEIPT_A81",
+          "field": "L400.current_receipt"
+        }
+      },
+      "rubric": {
+        "decision": "Selects the authorized amount and precisely the verified and payable lines.",
+        "evidence": "Uses the current per-line receipt matches and applies the partial payment policy."
+      }
+    }
+  ]
+}

@@ -24,6 +24,14 @@ Cross flat and nested renderings of the same goal statements with generic guidan
 
 Use paired variants in which one evidence change alters the correct action. The primary contrast compares nested and flat goals under generic guidance. A family-repeat group passes when both variants yield the exact valid action and, where specified, the required finding set. Report guide lift within each layout and the difference between those lifts as secondary contrasts. Randomize family-repeat blocks, the order of variants within each block, and arm order within each variant. Use complete paired groups for the matched estimate and report outcome bounds across all planned groups. Report constraint violations, avoidable deferrals, and handoff accuracy separately. [Executable study plan](knowledge/experiment.md#goal-layout-study)
 
+## Context-building study
+
+Test whether the assigned guide sequence changes the correctness of the evidence carried into the final decision. Give extraction and verification the same source records and budget across arms. Give verification the extraction packet, then give the final agent only the verification packet as evidence. Use the same task, model, final instructions, generic guide, and answer schema for each arm of a case. [Study design](knowledge/experiment.md#context-building-study)
+
+Score each packet against independently specified required source, field, and value triples. Record recall, precision, decisive-fact correctness, unsupported claims, and whether all required facts are present and correct. Record gains, losses, and retention between valid packets. The primary comparison is A → B versus G → G on exact actions and required findings across both variants. Match the handoff and action contrasts by case and repeat, and report planned coverage. Use single-guide placements and the reversed sequence to investigate the contributions of each pass. [Evaluation playbook](knowledge/evaluation.md#context-building-study)
+
+For controlled triage replay, build the final packet from fixture facts and remove the decisive replication claim in the omitted condition. Hold the prerequisites and final request configuration fixed. Assess the expected change on the threshold variant and expected stability on the below-threshold variant. Label the association between naturally produced packets and final actions separately from the effect of a controlled change in the replay input. [Evaluation playbook](knowledge/evaluation.md#context-building-study)
+
 ## Support desk experiment
 
 The simulator tests the same framework controls on a support desk with ticket deadlines, a staffing cap, and an observable billing side effect. Its implementation uses a separate state-based score.

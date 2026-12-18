@@ -4,6 +4,7 @@ from collections import defaultdict
 from statistics import fmean
 
 from benchmark import GENERIC
+from workflow_context import CONTEXT_PASSES, summarize_context_stages
 from workflow_goals import GOAL_CONTEXTS, GOAL_LAYOUTS
 
 
@@ -162,11 +163,13 @@ def summarize_trials(plan, results):
     variants = {family: cases for family, cases in by_family.items() if len(cases) > 1}
     variant_families = {family: family for family in variants}
     goal_contexts = plan.get("goal_contexts")
+    context_study = plan.get("context_study")
     groups = {condition["id"]: [] for condition in plan["conditions"]}
     for row in results:
         groups[row["condition"]].append(row)
 
     summaries, grades, outcomes, joint_success, known_failures = [], {}, {}, {}, {}
+    action_scores, context_scores = {}, {}
     repeats = plan["repeats"]
     for condition, trials in groups.items():
         grades[condition] = {(row["case"], row["repeat"]): row["grade"]["score"]
@@ -178,6 +181,7 @@ def summarize_trials(plan, results):
             and row["objective"].get("findings_exact_match", True)
             for row in trials if "objective" in row
         }
+        action_scores[condition] = actions
         joint_success[condition], known_failures[condition] = variant_scores(actions, variants, repeats)
         scores = grades[condition].values()
         objective = outcomes[condition].values()
@@ -201,6 +205,12 @@ def summarize_trials(plan, results):
         }
         if goal_contexts:
             summary["goal_contexts"] = summarize_goal_contexts(goal_contexts, trials, actions, repeats)
+        if context_study:
+            summary["context"], context_scores[condition] = summarize_context_stages(
+                trials, actions, summary["planned_trials"],
+            )
+            summary["final_actions_scored"] = len(actions)
+            summary["final_actions_correct"] = sum(actions.values())
         summaries.append(summary)
 
     contrasts, paired = [], []
@@ -209,12 +219,22 @@ def summarize_trials(plan, results):
         grade = matched_effect(terms, grades, families, plan["repeats"])
         objective = matched_effect(terms, outcomes, outcome_families, plan["repeats"])
         variant_joint = matched_effect(terms, joint_success, variant_families, plan["repeats"])
-        if goal_contexts:
+        if goal_contexts or context_study:
             variant_joint["planned_outcome_bounds"] = planned_variant_bounds(
                 terms, joint_success, known_failures, variants, repeats,
             )
-        contrasts.append({**contrast, "judge_score": grade, "objective_success": objective,
-                          "paired_variant_success": variant_joint})
+        result = {**contrast, "judge_score": grade, "objective_success": objective,
+                  "paired_variant_success": variant_joint}
+        if context_study:
+            result["final_action_success"] = matched_effect(terms, action_scores, outcome_families, repeats)
+            result["context"] = {}
+            for slot in CONTEXT_PASSES:
+                result["context"][slot] = {}
+                for metric in ("recall", "decisive_fact_correct", "passed"):
+                    values = {arm: {key: score[metric] for key, score in context_scores[arm][slot].items()}
+                              for arm in terms}
+                    result["context"][slot][metric] = matched_effect(terms, values, families, repeats)
+        contrasts.append(result)
         if list(terms.values()) == [1, -1] and grade["matched_trials"]:
             left, right = terms
             paired.append({"left": left, "right": right, "matched_trials": grade["matched_trials"],

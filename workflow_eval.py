@@ -11,12 +11,15 @@ from statistics import fmean
 from time import perf_counter
 from uuid import uuid4
 
-from benchmark import DEFAULT_SEED, GENERIC, ROOT, conditions_for
+from benchmark import DEFAULT_SEED, GENERIC, ROOT, conditions_for, ordered
 from model_api import (
     ANTHROPIC_API_VERSION, DEFAULT_OUTPUT_TOKENS, REQUEST_TIMEOUT_SECONDS,
     ModelOutputError, ModelRequestError, make_client, object_schema,
 )
 from workflow_analysis import comparison_plan, score_findings, summarize_trials, trial_key
+from workflow_context import (
+    CLAIM_PROPERTIES, CONTEXT_BYTE_LIMIT, CONTEXT_PASSES, PASS_INSTRUCTIONS, decode_context, validate_context_case,
+)
 from workflow_diagnostics import add_commands, run_diagnostic, validate_handoff_probe
 from workflow_goals import (
     GOAL_LAYOUTS, blocked_trials, render_task, validate_goal_families, validate_goal_spec,
@@ -29,18 +32,19 @@ from workflow_runtime import (
 RUN_VERSION = "0.4"
 RUN_SOURCES = (
     "workflow_eval.py", "workflow_analysis.py", "workflow_diagnostics.py",
-    "workflow_goals.py", "workflow_runtime.py", "model_api.py", "benchmark.py",
+    "workflow_context.py", "workflow_goals.py", "workflow_runtime.py", "model_api.py", "benchmark.py",
 )
 WORKFLOW_STAGES = {
     "sequence": ("analyst", "final"),
     "handoff": ("router", "final"),
     "parallel": ("worker_1", "worker_2", "final"),
     "review": ("analyst", "reviewer", "final"),
+    "context": (*CONTEXT_PASSES, "final"),
 }
 STRING = {"type": "string"}
 DEFAULT_PAIR = ("first_principles", "inversion")
 DEFAULT_SPLIT = "development"
-GOAL_SPLIT = "hierarchy"
+DESIGN_CASE_FILES = {"hierarchy": "goal_hierarchy_cases.json", "context": "context_workflow_cases.json"}
 
 
 def validate_outcome(case):
@@ -72,15 +76,15 @@ def validate_outcome(case):
 
 
 def case_split(args):
-    return getattr(args, "split", None) or (GOAL_SPLIT if args.design == "hierarchy" else DEFAULT_SPLIT)
+    return getattr(args, "split", None) or (args.design if args.design in DESIGN_CASE_FILES else DEFAULT_SPLIT)
 
 
 def study_inputs(args):
     inputs, fingerprints = {}, {}
     for name in ("frameworks", "study", "workflow_cases"):
         path = getattr(args, "case_file", None) if name == "workflow_cases" else None
-        if name == "workflow_cases" and path is None and args.design == "hierarchy":
-            path = ROOT / "data" / "goal_hierarchy_cases.json"
+        if name == "workflow_cases" and path is None and args.design in DESIGN_CASE_FILES:
+            path = ROOT / "data" / DESIGN_CASE_FILES[args.design]
         raw = (path or ROOT / "data" / f"{name}.json").read_bytes()
         inputs[name] = json.loads(raw)
         fingerprints[name] = sha256(raw).hexdigest()
@@ -89,9 +93,9 @@ def study_inputs(args):
     if args.design != "screen":
         study["focal_pair"] = list(args.pair or DEFAULT_PAIR)
     elif args.pair:
-        raise ValueError("Choose quick, focal, or hierarchy to evaluate a specific pair.")
+        raise ValueError("Choose quick, focal, hierarchy, or context to evaluate a specific pair.")
     conditions = conditions_for(study, cards, "screen" if args.design == "screen" else "focal")
-    if args.design == "quick":
+    if args.design in {"quick", "context"}:
         conditions = [
             row for row in conditions
             if all(len(slot) == 1 for slot in row["guides"])
@@ -128,6 +132,8 @@ def study_inputs(args):
             raise ValueError(f"Unknown expected specialist for {case['id']}.")
         if "outcome" in case:
             validate_outcome(case)
+        if case["workflow"] == "context":
+            validate_context_case(case)
         if "goal_spec" in case:
             validate_goal_spec(case)
         if "handoff_probe" in case:
@@ -141,11 +147,18 @@ def study_inputs(args):
         cases = {case: cases[case] for case in dict.fromkeys(args.case)}
     if not cases or args.repeats < 1:
         raise ValueError("Select at least one case and one repeat.")
+    if args.design == "context" and any(case["workflow"] != "context" for case in cases.values()):
+        raise ValueError("The context design needs cases with two context-building passes.")
     return cases, cards, conditions, study["focal_pair"], fingerprints
 
 
 def make_plan(cases, conditions, args):
     contrasts = comparison_plan(conditions)
+    if args.design == "context":
+        primary_terms = {ordered(*(args.pair or DEFAULT_PAIR))["id"]: 1, ordered(GENERIC, GENERIC)["id"]: -1}
+        for contrast in contrasts:
+            if contrast["terms"] == primary_terms:
+                contrast["primary"] = True
     comparison = getattr(args, "comparison", None)
     if comparison:
         contrasts = [item for item in contrasts if item["comparison"] == comparison]
@@ -154,7 +167,7 @@ def make_plan(cases, conditions, args):
         included = {arm for contrast in contrasts for arm in contrast["terms"]}
         conditions = [condition for condition in conditions if condition["id"] in included]
     rng = Random(args.seed)
-    if args.design == "hierarchy":
+    if args.design in DESIGN_CASE_FILES:
         assignments = list(blocked_trials(cases, conditions, args.repeats, rng))
     else:
         assignments = [(case_id, condition["id"], repeat)
@@ -181,6 +194,10 @@ def make_plan(cases, conditions, args):
     if args.design == "hierarchy":
         plan["goal_contexts"] = {case_id: case["goal_context"] for case_id, case in cases.items()}
         plan["primary_endpoint"] = "paired_variant_success"
+    if all(case["workflow"] == "context" for case in cases.values()):
+        plan["context_study"] = {"passes": list(CONTEXT_PASSES), "final_guide": GENERIC,
+                                 "max_context_bytes": CONTEXT_BYTE_LIMIT}
+        plan["primary_endpoint"] = "paired_variant_success"
     return plan
 
 
@@ -196,7 +213,7 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
     if stages is None:
         stages = {slot: [] for slot in WORKFLOW_STAGES[workflow]}
 
-    def step(slot, stage, instruction, guide_ids, sources, handoffs=(), routes=None):
+    def step(slot, stage, instruction, guide_ids, sources, handoffs=(), routes=None, context=None):
         request = {
             "stage": stage,
             "instruction": instruction + " Use any supplied guide where relevant. "
@@ -206,6 +223,8 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
             "guide": [cards[guide_id] for guide_id in guide_ids],
             "handoffs": [{"stage": event["stage"], "answer": event["answer"]} for event in handoffs],
         }
+        if context is not None:
+            request["context"] = context
         properties = {"answer": STRING}
         if routes:
             request["available_specialists"] = routes
@@ -224,6 +243,24 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
             stages[slot], checkpoint, guides=guide_ids, evidence_ids=[item["id"] for item in sources],
         )
 
+    def build_context(slot, guide_ids, received):
+        limit = case["context_spec"]["max_claims"]
+        request = {
+            "stage": slot,
+            "task": task,
+            "instruction": PASS_INSTRUCTIONS[slot] + " Use the supplied guide where relevant. "
+                           "For each claim, copy the exact source ID, field name, and value from the records. "
+                           "Respect the claim count and serialized byte limits.",
+            "evidence": evidence,
+            "guide": [cards[key] for key in guide_ids],
+            "context": received,
+            "context_budget": {"max_claims": limit, "max_bytes": CONTEXT_BYTE_LIMIT},
+        }
+        return recorded_call(
+            complete, request, CLAIM_PROPERTIES, lambda reply: decode_context(case, reply),
+            stages[slot], checkpoint, guides=guide_ids, evidence_ids=[record["id"] for record in evidence],
+        )
+
     def collect(*attempts):
         for attempt in attempts:
             if attempt["status"] == "completed":
@@ -237,6 +274,7 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
     final_stage = "final"
     final_instruction = ("Produce the final response to the user's task using the available evidence "
                          "and handoffs. Cite evidence IDs where relevant.")
+    final_context = None
     try:
         if workflow == "handoff":
             routes = {name: details["description"] for name, details in case["routes"].items()}
@@ -257,6 +295,13 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
                 ]
                 collect(*(task.result() for task in tasks))
             evidence = []
+        elif workflow == "context":
+            collect(build_context(CONTEXT_PASSES[0], first, []))
+            collect(build_context(CONTEXT_PASSES[1], second, trace[-1]["claims"]))
+            final_context = trace[-1]["claims"]
+            final_instruction = ("Apply the task's decision rules to the supplied context claims. "
+                                 "Use the source IDs carried in those claims when citing evidence.")
+            second, evidence = [GENERIC], []
         else:
             collect(step("analyst", "analyst", "Give a provisional recommendation and the evidence behind it.",
                          first, evidence))
@@ -264,7 +309,8 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
                 collect(step("reviewer", "reviewer", "Identify the most important weakness in the proposal "
                              "and make one concrete suggestion for revision.", [], evidence, trace))
                 final_instruction = "Revise the draft using the reviewer's feedback. " + final_instruction
-        collect(step("final", final_stage, final_instruction, second, evidence, trace))
+        handoffs = trace if final_context is None else ()
+        collect(step("final", final_stage, final_instruction, second, evidence, handoffs, context=final_context))
     except ModelRequestError as error:
         return {"status": "request_error", "error": str(error), "trace": trace,
                 "route_correct": route_correct, "stages": stages}
@@ -279,6 +325,9 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
     if outcome:
         final = trace[-1]
         observed = {source for event in trace for source in event["evidence_ids"]}
+        if final_context is not None:
+            sources = {record["id"] for record in case["evidence"]}
+            observed = {claim["source"] for claim in final_context} & sources
         cited = set(final["citations"])
         checks = {
             "decision_correct": final["decision"] == outcome["decision"],
@@ -329,6 +378,8 @@ def judge_answer(case, answer, judge, attempts, checkpoint):
 def scripted_reply(request, properties):
     if "rubric" in request:
         return {"criteria": dict.fromkeys(request["rubric"], False), "note": "Scripted grader smoke test."}
+    if "claims" in properties:
+        return {"claims": []}
     reply = {"answer": f"Scripted response for {request['stage']}."}
     if "route" in properties:
         choices = properties["route"]["enum"]
@@ -451,7 +502,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("plan", "demo", "run"):
         sub = commands.add_parser(command)
-        sub.add_argument("--design", default="quick", choices=("quick", "focal", "screen", "hierarchy"))
+        sub.add_argument("--design", default="quick", choices=("quick", "focal", "screen", "hierarchy", "context"))
         sub.add_argument("--comparison", help="Select a contrast type, such as stage_assignment or goal_layout.")
         sub.add_argument("--pair", nargs=2, metavar=("FIRST", "SECOND"))
         sub.add_argument("--case", action="append", help="Select one case. Repeat to select multiple.")

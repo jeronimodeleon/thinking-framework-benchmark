@@ -33,6 +33,25 @@ Use code checks for outcomes with a defined answer, and apply a case rubric to o
 - **Process** Record the structured request, schema, guide IDs, evidence IDs, handoffs, and response for each stage. A candidate transport error stops scheduling after both workers finish the current parallel step. Empty stage slots denote unstarted calls. Candidate and judge attempts have separate counts, timings, and provider-reported usage.[^repository-docs]
 - **Comparison** Form each contrast from matched case and repeat results within all its required arms. Average repeats within cases and variants within base families, then weight families equally. Report matched coverage for each endpoint and retain the planned denominator after interruptions.[^repository-docs]
 
+## Context-building study
+
+```sh
+python3 workflow_eval.py plan --design context
+python3 workflow_eval.py demo --design context --output context-demo.json
+python3 workflow_eval.py run --design context --model "openai:YOUR_MODEL_ID" --output context.json
+```
+
+The default cases have a six-claim budget per pass and a 2,048-byte serialized packet limit. A claim carries the source ID, field name, and exact value. The runner orders and deduplicates claims before transmission. Reference fact selections stay in the fixture. The final agent receives the verification packet and a fixed generic guide. Its citation-access check uses source IDs in the packet.[^repository-docs]
+
+Each completed pass has a `context_score` under its saved stage output. The score labels each required fact correct, missing, wrong, or conflicting and identifies unsupported claims. Recall divides correct required facts by required facts. Precision divides correct required facts by distinct submitted claims. A complete accurate packet carries every required fact correctly and includes only supported values. The condition summary counts delivered packets, tracks retained, gained, and lost facts, and tabulates final actions by packet success. The contrast report uses matched case-repeat coverage for context and action scores. Invalid packets count as failed attempts. Inspect the planned family outcome bounds alongside paired final-action estimates.[^repository-docs]
+
+```sh
+python3 workflow_eval.py replay context-demo.json --plan
+python3 workflow_eval.py replay context-demo.json --output context-replay-demo.json
+```
+
+Replay selects the triage variants and pairs complete fixture packets with versions that omit T12's replication claim. One full repeat provides up to 14 eligible contexts and 28 final-only calls. The replay reports exact action and shortlist performance on expected-change and expected-stability pairs. Use `--case context-triage-at-threshold --case context-triage-below-threshold` to schedule only the triage family in the source run.[^repository-docs]
+
 ## Goal layout study
 
 ```sh
@@ -105,7 +124,7 @@ Resource summaries tally measured request durations and provider-reported token 
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, and four research stage-assignment trajectories. Regression tests cover goal layout isolation, canonical grading, paired scores with missing variants, blind labeling, exact replay changes, stage and judge recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, 42 context-building, and four research stage-assignment trajectories. Regression tests cover fixed final requests, per-pass fact fidelity, paired scores with missing variants, goal layout isolation, blind labeling, controlled replay, recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

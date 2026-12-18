@@ -35,6 +35,18 @@ Use `--case` more than once to select several cases. The quick, focal, and scree
 
 Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge receives the final response and fixed reference evidence. Its request leaves out condition, candidate model, and trace metadata. Candidate attempts are saved before grading starts. Repeat a `run` command with `--resume` after an interruption. Use `grade` to score saved candidates separately. [Evaluation playbook](knowledge/evaluation.md)
 
+## Run the context-building study
+
+The `context` design puts guides on an extraction pass and a verification pass. Both read the same source records. Each forwards a bounded set of source, field, and value claims. The final decision stage receives the second packet as its evidence and uses generic guidance in every condition.
+
+```sh
+python3 workflow_eval.py plan --design context
+python3 workflow_eval.py demo --design context --output context-demo.json
+python3 workflow_eval.py replay context-demo.json --plan
+```
+
+One repeat has seven guide sequences, three matched case families, 42 trajectories, and 126 candidate calls. The runner scores decisive facts and complete packets after each pass, reports which facts were retained, gained, or lost, and compares exact final decisions. Use `--pair` to choose two framework cards. For a live run use `run --design context --model "openai:YOUR_MODEL_ID" --output context.json`. The context and action scores run in code. [Study design](knowledge/experiment.md#context-building-study)
+
 ## Run the goal layout study
 
 The `hierarchy` design crosses flat and nested goals with generic guidance and one fixed framework assignment. The same goal statements appear in both layouts. The default cases include six matched families in customer service, sales, and invoice approval. One repeat schedules 48 trajectories and 144 candidate calls. The primary endpoint requires correct action on both variants of each family under generic guidance.
@@ -100,7 +112,7 @@ To add another set of matched scenarios, keep each base case and its variants in
 - [Study protocol](PROTOCOL.md) defines the treatment matrix, outcome graders, and confirmatory contrasts.
 - [OKF documentation](knowledge/index.md) includes the methodology audit and the arXiv comparison.
 - [Paper outline](PAPER_OUTLINE.md) connects the research questions to the analysis, figures, and related work.
-- [Workflow cases](data/workflow_cases.json), [goal layout cases](data/goal_hierarchy_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
+- [Workflow cases](data/workflow_cases.json), [context-building cases](data/context_workflow_cases.json), [goal layout cases](data/goal_hierarchy_cases.json), [draft framework cards](data/frameworks.json), and [simulator cases](data/scenarios.json) hold the editable inputs.
 - [PaperOrchestra inputs](raw_materials/) contain `idea_sparse.md` and `experimental_log.md`. Use the workflow run's JSON summary and paired comparisons when filling in the log. The simulator report command can create a run-specific log and CSV tables. [PaperOrchestra workflow](https://github.com/google-research/paper-orchestra)
 
 The condition report includes three focal comparisons by default. To add another, use `--compare` with the exact condition IDs printed by `plan`. Quote IDs containing `->` in the shell.

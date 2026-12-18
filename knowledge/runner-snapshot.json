@@ -1,8 +1,8 @@
 {
-  "recorded_at": "2026-12-10T03:06:10Z",
+  "recorded_at": "2026-12-18T01:05:22Z",
   "source_paths_are_relative_to": "benchmark project root",
   "source_sha256": {
-    "workflow_eval.py": "bbea0038860f834470439eff8a78ed5c50d67f53e21ac8fb28f7dcd70eabc530",
+    "workflow_eval.py": "069a2d7dce918649f8549f788a6b72de207aea5392b1278578ac111552978921",
     "model_api.py": "7ff436af61a918cda661aea8fc79d0d6fad416cdeb1620e12af40da3943fbb76",
     "benchmark.py": "22584d4ef97ea6d286b8937d1d55e074ba91f0298286bfe71e3b9b7c4f17568d",
     "simulator.py": "bfcc8a83640474eb900da65ed170163af2f4f87852a4debedc060a5afa0b646c",
@@ -11,21 +11,24 @@
     "data/study.json": "68263565dd59b455e986a29b76fc03442ee470e30d7e27e61623190cdc184b72",
     "data/workflow_cases.json": "9e8e506c37755138001fd8b7cb8490f939e8634a5687ad7d24bd3d544301d453",
     "data/scenarios.json": "36325b34eb37d3fe5f3f39db8da0839d3a865d7c2c57139895ba99510d3eeba0",
-    "README.md": "9feff1839e7a7e924dab6e6cb6beb1c2f363063edb5112d440816132c4b1a036",
-    "PROTOCOL.md": "74351eae160731602fd29b3d6e71e016024248f5fdf8f3a01f2684ffb57b60ed",
+    "README.md": "20a64238939255bc9425a463c27f2bfdcfec27e2aacd728568dafa35cb4c1490",
+    "PROTOCOL.md": "7be42f85171d204e7afe522308c0c6f3a7e2a7aca555fec611f38fe1f842db38",
     "PAPER_OUTLINE.md": "43bb5d6494a438dde80260bb9a5a50567ce5af68fb62d96f31ea3b5090b208c7",
     "raw_materials/idea_sparse.md": "7990ce8133a3604590c58c7cfa5374cb782eafbf4eb7384376d7088a9f68f3d5",
     "raw_materials/experimental_log.md": "aade63cfa5e5f2dd380214231403ae94475cccb3a53f1a666cc134fefa1234e9",
     "AGENTS.md": "d988f22a942aa9c72396aef06dc27fa27da28596653bde49a9463ebf3197c2eb",
-    "workflow_analysis.py": "a98cbed2836e3aecc39e35efd29edc9bbe74611d73c4a70d937f9dca83692d20",
+    "workflow_analysis.py": "d1ba26d5eec5d9b3c88b2479cf043c3ac1996ce688b215aedcf75efd9ec2fceb",
     "test_workflow_eval.py": "290a3b89df573278b9cfa0797022ef4a7c88cbabb6b61b6492692408442dd551",
     "workflow_runtime.py": "c2fa0e667363584af5f1f305f701a9fe252fec88916b3af43de1e56b280696f8",
-    "workflow_diagnostics.py": "f4a28326af17a348981a1b1626870aaf7e94d62f1dd38ab06ccd9a6ebe70b14d",
+    "workflow_diagnostics.py": "5d8059d8231a7fc232cefb0358dfc41e05c0c8cfdd660c0127dd99553681cf31",
     "test_workflow_pilot.py": "b258ac634cdb61d72cef7fef2dee12cf45b5cacf603dd7655b2e0adc600064ae",
     "data/handoff_calibration.json": "3d301ce064ccaf6b27530e27af81e1f01ee52c03d9929a8e175ce353fa66023d",
     "workflow_goals.py": "7144598ec64e311cea95f687e602e3d2d43e169dfdeda601fb4f819a48fd8d2f",
     "data/goal_hierarchy_cases.json": "936bf0cc9d3a563523501802ed72be7f047aec29a491ed5fc95e48dd01ce0f9b",
-    "test_workflow_goals.py": "33c8c698a51d85a21d966975868844caeda31f27f285dd4a073a768953ffcb86"
+    "test_workflow_goals.py": "33c8c698a51d85a21d966975868844caeda31f27f285dd4a073a768953ffcb86",
+    "workflow_context.py": "8d6726166027ae1fe94190e79e150fbe0dbf43e3e15dfbaa190b98fbf4a4d4c2",
+    "data/context_workflow_cases.json": "2e627ced50347831bac2b6b5690dddd9c4ba5a0737145fac46e2cc1dbb646e1e",
+    "test_workflow_context.py": "2fe7940b95b4795907a167d5c3520b85cf9f599584cff94b46514aef0618a931"
   },
   "workflow_plans": {
     "quick": {
@@ -361,7 +364,7 @@
       "-m",
       "unittest"
     ],
-    "passed": 26,
+    "passed": 32,
     "exit_code": 0
   },
   "research_plans": {
@@ -497,5 +500,52 @@
       "Signed contrasts and bounds retain unresolved trial coverage",
       "Successful sibling and assigned layout preserved on resume"
     ]
+  },
+  "context_building_pilot": {
+    "purpose": "scripted verification",
+    "design": "context",
+    "split": "context",
+    "case_families": 3,
+    "case_ids": [
+      "context-triage-at-threshold",
+      "context-triage-below-threshold",
+      "context-refund-within-window",
+      "context-refund-after-window",
+      "context-invoice-both-verified",
+      "context-invoice-one-pending"
+    ],
+    "conditions": 7,
+    "trajectories": 42,
+    "candidate_calls": 126,
+    "judge_calls_if_enabled": 42,
+    "final_guide": "generic",
+    "primary_arms": [
+      "first_principles->inversion",
+      "generic->generic"
+    ],
+    "primary_endpoint": "paired_variant_success",
+    "replay_attempts": 28,
+    "completed_replay_pairs": 14,
+    "scripted_check": {
+      "command": [
+        "python3",
+        "-B",
+        "workflow_eval.py",
+        "demo",
+        "--design",
+        "context"
+      ],
+      "exit_code": 0,
+      "stdout": "Verified 42 scripted trajectories across 1 workflow types."
+    },
+    "regression_checks": [
+      "Seven matched upstream sequences with a fixed final request",
+      "Exact source, field, and value scoring and per-pass fact transitions",
+      "Matched context and final action contrasts with missingness coverage",
+      "Fixture-sourced replay omitting only the decisive claim",
+      "Context packet preservation after verifier request failure"
+    ],
+    "prior_revision_for_prompt_check": "862a66bb5df3661a2930fab2c5b1cf2e54516564",
+    "prior_trajectories_with_identical_requests": 136
   }
 }

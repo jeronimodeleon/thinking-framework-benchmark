@@ -8,6 +8,7 @@ from random import Random
 
 from benchmark import ROOT
 from workflow_analysis import matched_effect, score_findings, trial_key
+from workflow_context import fact_key, reference_claims
 from workflow_runtime import (
     attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now, write_artifact,
 )
@@ -42,11 +43,15 @@ def validate_handoff_probe(case):
             or not omitted or not present.startswith(omitted) or present == omitted
             or sources[probe["source_id"]].count(present) != 1):
         raise ValueError(f"Define a unique removable fact in {case['id']}.")
-    outcome = replay["without_fact"]
+    validate_replay_outcome(case, replay["without_fact"], probe["finding_id"])
+
+
+def validate_replay_outcome(case, outcome, target):
     findings = outcome["eligible_findings"]
-    if (outcome["decision"] not in case["outcome"]["choices"]
+    if ("eligible_findings" not in case["outcome"] or outcome["decision"] not in case["outcome"]["choices"]
+            or not isinstance(target, str) or not target.strip()
             or not isinstance(findings, list) or any(not isinstance(item, str) for item in findings)
-            or len(findings) != len(set(findings)) or probe["finding_id"] in findings):
+            or len(findings) != len(set(findings)) or target in findings):
         raise ValueError(f"Define the decision and eligible findings without the fact in {case['id']}.")
 
 
@@ -57,12 +62,11 @@ def final_attempt(result):
     return None
 
 
-def probe_trials(run):
+def planned_trials(run):
     results = {trial_key(row): row for row in run["results"]}
     for row in run["plan"]["trials"]:
         case = run["case_references"][row["case"]]
-        if "handoff_probe" in case:
-            yield row, case, results.get(trial_key(row), {})
+        yield row, case, results.get(trial_key(row), {})
 
 
 def blind_id(run_id, key):
@@ -71,7 +75,9 @@ def blind_id(run_id, key):
 
 def handoff_packet(run):
     items, targets = [], {}
-    for row, case, result in probe_trials(run):
+    for row, case, result in planned_trials(run):
+        if "handoff_probe" not in case:
+            continue
         probe = case["handoff_probe"]
         source = probe["source_id"]
         slot = next(f"worker_{index}" for index, record in enumerate(case["evidence"], start=1)
@@ -162,41 +168,64 @@ def summarize_handoffs(run, packet, targets, truth, submitted):
     }
 
 
+def replay_requests(case, original):
+    """Construct the two final requests from fixture facts and the recorded interface."""
+    if case["workflow"] == "context":
+        if "context" not in original or original["evidence"] or original["handoffs"]:
+            return None, "unexpected_final_inputs"
+        present = reference_claims(case)
+        target = fact_key(case["context_spec"]["decisive"])
+        omitted = [claim for claim in present if fact_key(claim) != target]
+        return {"present": {**original, "context": present}, "omitted": {**original, "context": omitted}}, None
+
+    probe = case["handoff_probe"]
+    replay = probe["replay"]
+    expected_stage = f"researcher:{probe['source_id']}"
+    notes = {f"researcher:{record['id']}": f"{record['id']}: {record['text']}" for record in case["evidence"]}
+    stages = [note["stage"] for note in original["handoffs"]]
+    if len(stages) != len(notes) or set(stages) != notes.keys() or original["evidence"]:
+        return None, "unexpected_final_inputs"
+    present = {**original, "handoffs": [{"stage": stage, "answer": notes[stage]} for stage in stages]}
+    omitted = deepcopy(present)
+    omitted["handoffs"][stages.index(expected_stage)]["answer"] = notes[expected_stage].replace(
+        replay["present_excerpt"], replay["omitted_excerpt"], 1,
+    )
+    if replay["present_excerpt"].strip() in json.dumps(omitted, ensure_ascii=False):
+        return None, "fact_excerpt_remains_in_prompt"
+    return {"present": present, "omitted": omitted}, None
+
+
 def replay_plan(run):
     contexts, exclusions, schedule = [], [], []
-    for row, case, result in probe_trials(run):
-        probe = case["handoff_probe"]
-        if "replay" not in probe:
-            continue
+    for row, case, result in planned_trials(run):
+        if case["workflow"] == "context":
+            replay = case["context_spec"].get("replay")
+            if replay is None:
+                continue
+            finding_id = replay["finding_id"]
+            validate_replay_outcome(case, replay["without_fact"], finding_id)
+        else:
+            probe = case.get("handoff_probe", {})
+            replay = probe.get("replay")
+            if replay is None:
+                continue
+            finding_id = probe["finding_id"]
         final = final_attempt(result)
         if final is None:
             exclusions.append({**row, "reason": "final_request_unavailable"})
             continue
-        source = probe["source_id"]
-        replay = probe["replay"]
-        expected_stage = f"researcher:{source}"
-        original = final["request"]
-        notes = {f"researcher:{record['id']}": f"{record['id']}: {record['text']}" for record in case["evidence"]}
-        stages = [note["stage"] for note in original["handoffs"]]
-        if len(stages) != len(notes) or set(stages) != notes.keys() or original["evidence"]:
-            exclusions.append({**row, "reason": "unexpected_final_inputs"})
-            continue
-        present = {**original, "handoffs": [{"stage": stage, "answer": notes[stage]} for stage in stages]}
-        omitted = deepcopy(present)
-        omitted["handoffs"][stages.index(expected_stage)]["answer"] = notes[expected_stage].replace(
-            replay["present_excerpt"], replay["omitted_excerpt"], 1,
-        )
-        if replay["present_excerpt"].strip() in json.dumps(omitted, ensure_ascii=False):
-            exclusions.append({**row, "reason": "fact_excerpt_remains_in_prompt"})
+        requests, reason = replay_requests(case, final["request"])
+        if reason:
+            exclusions.append({**row, "reason": reason})
             continue
 
         base = case["outcome"]
         key = blind_id(run["id"], trial_key(row))
         contexts.append({
-            **row, "id": key, "finding_id": probe["finding_id"],
+            **row, "id": key, "finding_id": finding_id,
             "original_resolved_model": (final.get("provider") or {}).get("model"),
             "schema": final["schema"],
-            "requests": {"present": present, "omitted": omitted},
+            "requests": requests,
             "expected": {
                 "present": {"decision": base["decision"], "eligible_findings": base["eligible_findings"]},
                 "omitted": replay["without_fact"],

@@ -66,6 +66,20 @@ The optional research split has two variants of one case family. Its full focal 
 
 The support desk is a separate runnable track. Its eight cases form four base groups and its focal pair is Bayesian updating and reversibility. The focal simulator plan has 88 trajectories at one repeat.[^runner-snapshot]
 
+## Context-building study
+
+The hypothesis is that framework-guided extraction and verification increase the amount of correct, decision-relevant evidence in the final agent's input and improve its action. The `context` design adds two sequential context passes before the fixed generic decision stage. The passes receive the same sources and task, and verification also receives the extracted claims. The final agent's evidence consists of the verification packet. [Attention Is All You Need](https://arxiv.org/abs/1706.03762), [Evaluation playbook](evaluation.md#context-building-study)
+
+| Comparison | Guide sequences on the context passes |
+| --- | --- |
+| Primary effect of the sequence | A → B versus G → G |
+| Contribution of each pass | A → B versus A → G and G → B, with the other single placements available for B → A |
+| Order | A → B versus B → A |
+
+The default A and B are first principles and inversion. Hold evidence, stage instructions, context budget, candidate model and output limit fixed across arms. The default data contains three matched families on triage replication, refund eligibility, and invoice payment. One model and repeat has 42 trajectories and 126 candidate calls. The primary outcome is exact action and any required finding set on both variants of a family.[^runner-snapshot]
+
+Compare each sequence on matched context recall, decisive-fact correctness, and complete accurate packets after each pass. Paired final-action effects estimate the effect of changing the upstream guide assignment with a fixed decision stage. The relationship between naturally delivered context scores and actions describes an association. Controlled replay isolates the effect of including the replication fact in a standardized packet with the prerequisites fixed. Estimate broader effects on a separate set of independent families after the development pilot.[^paired-estimates]
+
 ## Goal layout study
 
 The `hierarchy` design pairs flat and nested versions of one goal specification with the generic control and a fixed framework assignment. The renderer preserves each statement, its position in the sequence, and the stage that receives it. Indentation encodes the hierarchy. The default assignment is first principles for both source readers and inversion for the final decision. All arms receive the same priorities and task requirements. [Adversarial review](goal-hierarchy-review.md), [Evaluation playbook](evaluation.md)

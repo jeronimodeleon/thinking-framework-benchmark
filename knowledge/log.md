@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-17
+
+* **Context-building study** Added two guide-controlled context passes, a fixed final decision stage, source-claim scoring, and controlled fact omission. [Study plan](experiment.md#context-building-study)
+
 ## 2026-12-09
 
 * **Adversarial research review** Audited the goal hierarchy proposal and documented scripted runner findings, scenario checks, and a four-arm development design in the [goal hierarchy review](goal-hierarchy-review.md).

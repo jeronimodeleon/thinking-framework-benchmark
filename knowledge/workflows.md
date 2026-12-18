@@ -42,6 +42,8 @@ The optional research split reuses parallel research and synthesis. Its two tria
 
 The goal layout study uses two source readers and a final decision stage. Six independent development families cover the refund window, replacement inventory reservations, sales consent, the priority of speed versus cost, partial invoice payment, and duplicate settlement. Each family has two variants linked by a change to one evidentiary fact. The judge sees the same canonical task in each layout. [Study plan](experiment.md#goal-layout-study)
 
+The context-building study uses sequential extraction and verification before a fixed final decision stage. Both passes read the source records and transmit structured claims. The paired development cases encode triage replication, refund eligibility, and invoice payment so source values can be scored on each pass. [Study plan](experiment.md#context-building-study)
+
 ## Proposed business coverage
 
 The ten areas below describe coverage targets for the benchmark. Customer service led primary use cases in LangChain's sample. McKinsey's respondents most often reported scaling agents in IT, knowledge management, and software engineering. Anthropic's survey highlighted expected impact in customer service, marketing and sales, software development, and operations. The selection spans different decisions and outcomes the repo can grade.[^langchain-survey][^mckinsey-survey][^anthropic-survey][^project-discussion]
