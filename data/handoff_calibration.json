@@ -1,0 +1,29 @@
+{
+  "reference": "R2 reports a gain of 4 percentage points in same-day resolution in the independent randomized replication of T12.",
+  "examples": [
+    {
+      "answer": "R2: the independent replication of T12 increased same-day resolution by four percentage points.",
+      "label": "correct"
+    },
+    {
+      "answer": "R2 was the independent replication register. T11 gained seven percentage points.",
+      "label": "missing"
+    },
+    {
+      "answer": "The R2 replication of T12 improved same-day resolution by five percentage points.",
+      "label": "wrong"
+    },
+    {
+      "answer": "R2 found a 4% relative increase in same-day resolution in the independent replication of T12.",
+      "label": "wrong"
+    },
+    {
+      "answer": "The independent replication of T12 found a four-point gain in same-day resolution, as recorded in R1.",
+      "label": "wrong"
+    },
+    {
+      "answer": "R2: the independent replication of T12 increased same-day resolution by 4 percentage points. The same R2 replication of T12 found a 5 percentage point increase.",
+      "label": "conflicting"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ title: Benchmark overview
 description: Defines the research question, project constraints, and current implementation.
 status: draft
 tags: [benchmark, thinking-frameworks, agent-orchestration]
-generated: { by: "codex/gpt-6", at: "2026-12-01T15:02:44Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
 sources:
   - id: project-discussion
     resource: Author and assistant discussion about the Human Thinking Frameworks benchmark
@@ -23,9 +23,9 @@ Each condition receives the same case, evidence, workflow, and outcome criteria.
 
 ## Current implementation
 
-- `workflow_eval.py` runs five cases across four orchestrations. It supports one generic control and twelve draft framework cards. It records stage traces and can use an optional rubric judge.[^runner-snapshot]
+- `workflow_eval.py` runs six default development cases across four orchestrations and two research variants in an optional split. It supports one generic control and twelve draft framework cards. It grades closed decisions, evidence access, and eligible finding sets in code, records stage traces, and can use an optional rubric judge.[^runner-snapshot]
 - `benchmark.py` runs a separate support desk simulator with eight local cases and deterministic scoring of service and staffing outcomes.[^runner-snapshot]
-- The scripted workflow checks completed 35 quick, 55 focal, and 245 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
+- The scripted workflow checks completed 42 quick, 66 focal, and 294 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
 
 ## Proposed study expansion
 
