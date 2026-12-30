@@ -80,6 +80,16 @@ The default A and B are first principles and inversion. Hold evidence, stage ins
 
 Compare each sequence on matched context recall, decisive-fact correctness, and complete accurate packets after each pass. Paired final-action effects estimate the effect of changing the upstream guide assignment with a fixed decision stage. The relationship between naturally delivered context scores and actions describes an association. Controlled replay isolates the effect of including the replication fact in a standardized packet with the prerequisites fixed. Estimate broader effects on a separate set of independent families after the development pilot.[^paired-estimates]
 
+## Context calibration pilot
+
+Run `context-pilot` to compare first principles followed by inversion with generic guidance in both passes. Use a fixed final model and prompt per case. Randomize family-repeat blocks, variant order within a block, and condition order within each variant. The public calibration set has ten independently authored base cases, each with two variants. This schedules 40 trajectories and 120 candidate calls per model and repeat. [Run commands](evaluation.md#context-calibration-pilot)
+
+The cases cover an address change, quote delegation, a freight surcharge, component substitution, overflow staging, survey eligibility, localization, a simulated portfolio rebalance, venue insurance, and a store test. A single declared fact changes the correct action in each pair. Four variants require verification because a controlling value is unknown. The position of the decisive fact varies across all three source slots and five field slots. The three action positions are correct on seven, six, and seven cases, respectively.
+
+The family succeeds when both variants have the correct action and exact required finding sets. Report both condition rates, framework-only and generic-only wins, ties, and equal-family lift. Report packet-supported actions and decisive-fact delivery as secondary outcomes. Use the calibration run to assess ceiling effects, disagreement between conditions, and operational failures. Prespecify a minimum useful lift and size a separate confirmation set from the observed disagreement and its uncertainty. Repeats sample variability within a family.[^paired-estimates][^checklist]
+
+Run packet interventions on saved calls to assess whether the verifier uses the extraction packet and whether the final agent uses the verified fact. Keep all other receiver inputs fixed. Replays record separate counts for unique inputs, repeated samples, and exclusions. Effects on edited inputs describe sensitivity to the supplied evidence.
+
 ## Goal layout study
 
 The `hierarchy` design pairs flat and nested versions of one goal specification with the generic control and a fixed framework assignment. The renderer preserves each statement, its position in the sequence, and the stage that receives it. Indentation encodes the hierarchy. The default assignment is first principles for both source readers and inversion for the final decision. All arms receive the same priorities and task requirements. [Adversarial review](goal-hierarchy-review.md), [Evaluation playbook](evaluation.md)

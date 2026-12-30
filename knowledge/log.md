@@ -1,5 +1,9 @@
 # Bundle history
 
+## 2026-12-30
+
+* **Context calibration** Added the two-condition pilot, ten paired case families, scores for decisions supported by received packets, and controlled edits to both handoffs. [Study design](experiment.md#context-calibration-pilot) · [Run commands](evaluation.md#context-calibration-pilot)
+
 ## 2026-12-17
 
 * **Context-building study** Added two guide-controlled context passes, a fixed final decision stage, source-claim scoring, and controlled fact omission. [Study plan](experiment.md#context-building-study)

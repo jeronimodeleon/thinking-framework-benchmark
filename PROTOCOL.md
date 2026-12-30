@@ -32,6 +32,10 @@ Score each packet against independently specified required source, field, and va
 
 For controlled triage replay, build the final packet from fixture facts and remove the decisive replication claim in the omitted condition. Hold the prerequisites and final request configuration fixed. Assess the expected change on the threshold variant and expected stability on the below-threshold variant. Label the association between naturally produced packets and final actions separately from the effect of a controlled change in the replay input. [Evaluation playbook](knowledge/evaluation.md#context-building-study)
 
+The context calibration pilot runs only the primary sequence and generic control across ten new public families. It keeps source and option order constant within each pair and varies the controlling fact alone. Report paired family-repeat wins and ties, missingness bounds, and family-level uncertainty. Score whether the decision was warranted by the packet and count zero delivery when invalid model output prevents a handoff. Preserve unavailable transport outcomes for the bounds. [Calibration design](knowledge/experiment.md#context-calibration-pilot)
+
+For received-packet interventions, replay the original stage input and an input with one controlling fact omitted or restored. When an irrelevant edit of the same kind fits the packet budget, include that edit as a control and record the change in packet size. Group results by receiving stage and edit type. Verify the resolved model identities and report eligibility and coverage. [Replay procedure](knowledge/evaluation.md#context-calibration-pilot)
+
 ## Support desk experiment
 
 The simulator tests the same framework controls on a support desk with ticket deadlines, a staffing cap, and an observable billing side effect. Its implementation uses a separate state-based score.

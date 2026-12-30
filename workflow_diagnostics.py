@@ -9,13 +9,15 @@ from random import Random
 from benchmark import ROOT
 from workflow_analysis import matched_effect, score_findings, trial_key
 from workflow_context import fact_key, reference_claims
+from workflow_packet_replay import decode_packet_replay, plan_packet_replay, summarize_packet_replay
+from workflow_pilot import reference_responder
 from workflow_runtime import (
-    attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now, write_artifact,
+    RECEIVED_STATUSES, attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now,
+    write_artifact,
 )
 
 
 LABELS = ("correct", "missing", "wrong", "conflicting")
-RECEIVED_STATUSES = {"completed", "invalid_output"}
 HANDOFF_INSTRUCTIONS = (
     "Compare the received notes with the reference fact. "
     "Label correct when the notes convey the source, subject, and required value, including units where applicable, "
@@ -195,7 +197,12 @@ def replay_requests(case, original):
     return {"present": present, "omitted": omitted}, None
 
 
-def replay_plan(run):
+def replay_plan(run, packet_stage=None):
+    if packet_stage:
+        return plan_packet_replay(
+            run, planned_trials(run), packet_stage,
+            lambda row: blind_id(run["id"], (packet_stage, *trial_key(row))),
+        )
     contexts, exclusions, schedule = [], [], []
     for row, case, result in planned_trials(run):
         if case["workflow"] == "context":
@@ -243,6 +250,8 @@ def replay_plan(run):
 def summarize_replay(plan, results):
     observed = {(row["context"], row["treatment"]): row["attempts"][-1] for row in results
                 if row["attempts"] and row["attempts"][-1]["status"] in RECEIVED_STATUSES}
+    if "packet_stage" in plan:
+        return summarize_packet_replay(plan, observed)
     pairs = []
     by_expected_behavior = {key: {"planned": 0, "completed": 0, "passed": 0} for key in ("change", "stable")}
     for context in plan["contexts"]:
@@ -294,11 +303,12 @@ def summarize_replay(plan, results):
     }
 
 
-def execute_replay(artifact, complete, checkpoint):
+def execute_replay(artifact, complete, checkpoint, cases=None):
     plan = artifact["plan"]
     contexts = {row["id"]: row for row in plan["contexts"]}
     results = artifact["results"]
     previous = {(row["context"], row["treatment"]): row for row in results}
+    stage = plan.get("packet_stage")
     for call in plan["schedule"]:
         context = contexts[call["context"]]
         treatment = call["treatment"]
@@ -308,16 +318,18 @@ def execute_replay(artifact, complete, checkpoint):
                 result = {**call, "attempts": []}
                 results.append(result)
         properties = context["schema"]["properties"]
-        expected = context["expected"][treatment]
+        request = context["requests"][treatment]
 
         def decode(reply):
+            if stage:
+                return decode_packet_replay(stage, cases[context["case"]], request, properties, reply)
+            expected = context["expected"][treatment]
             output = decode_answer(reply, properties)
             findings = score_findings(output["findings"], expected["eligible_findings"])
             return {**output, "finding_scores": findings,
                     "passed": output["decision"] == expected["decision"] and findings["exact_match"]}
 
-        attempt = recorded_call(complete, context["requests"][treatment], properties, decode,
-                                result["attempts"], checkpoint)
+        attempt = recorded_call(complete, request, properties, decode, result["attempts"], checkpoint)
         if attempt["status"] == "request_error":
             return attempt["error"]
     return None
@@ -328,8 +340,10 @@ def add_commands(commands):
     handoffs.add_argument("run", type=Path)
     handoffs.add_argument("--labels", type=Path, help="Read the labeled handoff packet and report agreement and coverage.")
     handoffs.add_argument("--output", type=Path)
-    replay = commands.add_parser("replay", help="Plan or replay controlled final-stage calls.")
+    replay = commands.add_parser("replay", help="Plan or replay controlled handoff inputs.")
     replay.add_argument("run", type=Path)
+    replay.add_argument("--packet-stage", choices=("verify", "final"),
+                        help="Edit actual context-pilot packets given to this stage.")
     mode = replay.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true", help="Show paired inputs and the call count without making requests.")
     mode.add_argument("--output", type=Path, help="Save replay attempts and paired outcomes.")
@@ -351,7 +365,7 @@ def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
             print(json.dumps(packet, indent=2, ensure_ascii=False))
         return
 
-    plan = replay_plan(run)
+    plan = replay_plan(run, args.packet_stage)
     if args.plan:
         if args.resume:
             raise ValueError("Use --output with --resume to continue a replay.")
@@ -382,10 +396,12 @@ def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
         interrupted = None
         try:
             if plan["candidate_calls"]:
-                complete = scripted_reply if run["model"] == "scripted" else make_client(
-                    run["model"], max_tokens=run["request_settings"]["output_token_limit"],
-                )
-                interrupted = execute_replay(artifact, complete, checkpoint)
+                cases = run["case_references"]
+                if run["model"] == "scripted":
+                    complete = reference_responder(cases) if args.packet_stage else scripted_reply
+                else:
+                    complete = make_client(run["model"], max_tokens=run["request_settings"]["output_token_limit"])
+                interrupted = execute_replay(artifact, complete, checkpoint, cases)
         finally:
             with checkpoint():
                 attempts = [attempt for row in artifact["results"] for attempt in row["attempts"]]

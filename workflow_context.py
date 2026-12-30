@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from statistics import fmean
 
 from model_api import ModelOutputError, object_schema, render_input
+from workflow_runtime import RECEIVED_STATUSES
 
 
 CONTEXT_PASSES = ("extract", "verify")
@@ -114,28 +115,35 @@ def summarize_context_stages(trials, actions, planned):
     """Count facts gained and lost in valid packets and relate delivery to final actions."""
     packets = {slot: {} for slot in CONTEXT_PASSES}
     estimates = {slot: {} for slot in CONTEXT_PASSES}
+    delivery = {slot: {} for slot in CONTEXT_PASSES}
     invalid, delivered = Counter(), Counter()
+    absent = {"recall": 0.0, "decisive_fact_correct": False, "passed": False}
     for row in trials:
         key = row["case"], row["repeat"]
         stages = row["stages"]
         for slot, successor in zip(CONTEXT_PASSES, (*CONTEXT_PASSES[1:], "final")):
-            if not stages[slot]:
-                continue
-            attempt = stages[slot][-1]
-            if attempt["status"] == "invalid_output":
+            attempt = stages[slot][-1] if stages[slot] else {}
+            receipt = stages[successor][-1] if stages[successor] else {}
+            if attempt.get("status") == "invalid_output":
                 invalid[slot] += 1
-                estimates[slot][key] = {"recall": 0.0, "decisive_fact_correct": False, "passed": False}
-            elif attempt["status"] == "completed":
+                estimates[slot][key] = absent
+            elif attempt.get("status") == "completed":
                 score = attempt["output"]["context_score"]
                 packets[slot][key] = score
                 estimates[slot][key] = score
-                if stages[successor] and stages[successor][-1]["status"] in {"completed", "invalid_output"}:
-                    delivered[slot] += 1
+            if key in packets[slot] and receipt.get("status") in RECEIVED_STATUSES:
+                delivered[slot] += 1
+                delivery[slot][key] = packets[slot][key]
+            elif row["status"] == "invalid_output":
+                delivery[slot][key] = absent
 
     summary = {}
     for slot in CONTEXT_PASSES:
         scores = list(estimates[slot].values())
         valid = list(packets[slot].values())
+        sent = list(delivery[slot].values())
+        recall_total = sum(score["recall"] for score in sent)
+        missing = planned - len(sent)
         precisions = [score["precision"] for score in valid if score["precision"] is not None]
         summary[slot] = {
             "planned": planned, "scored": len(scores), "valid": len(valid), "invalid": invalid[slot],
@@ -145,6 +153,14 @@ def summarize_context_stages(trials, actions, planned):
             "mean_precision": fmean(precisions) if precisions else None,
             "unsupported_claims": sum(len(score["unsupported_claims"]) for score in valid),
             "mean_context_bytes": fmean(score["context_bytes"] for score in valid) if valid else None,
+            "assignment_delivery": {
+                "scored": len(sent), "missing": missing, "confirmed": delivered[slot],
+                "scored_no_packet": len(sent) - delivered[slot],
+                "mean_recall": fmean(score["recall"] for score in sent) if sent else None,
+                "decisive_fact_correct": sum(score["decisive_fact_correct"] for score in sent),
+                "planned_recall_bounds": {"lower": recall_total / planned, "upper": (recall_total + missing) / planned}
+                if planned else None,
+            },
         }
 
     first, last = (packets[slot] for slot in CONTEXT_PASSES)
@@ -168,4 +184,4 @@ def summarize_context_stages(trials, actions, planned):
         "passes": summary,
         "fact_transitions": {"matched": len(matched), **{key: transitions[key] for key in ("retained", "gained", "lost")}},
         "final_action_by_context": action_context,
-    }, estimates
+    }, estimates, delivery

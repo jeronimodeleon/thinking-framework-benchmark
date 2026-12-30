@@ -83,20 +83,38 @@ def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
             raise ModelRequestError(f"{provider} request failed for {model}.") from error
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             raise ModelRequestError(f"{provider} returned an invalid response envelope for {model}.") from error
-        if not isinstance(result, dict):
-            raise ModelRequestError(f"{provider} returned an invalid response envelope for {model}.")
+        bad_envelope = f"{provider} returned an invalid response envelope for {model}."
+        if not isinstance(result, dict) or result.get("error") or result.get("type") == "error":
+            raise ModelRequestError(bad_envelope)
 
+        details = result.get("incomplete_details") or {}
+        if not isinstance(details, dict):
+            raise ModelRequestError(bad_envelope)
         metadata = {
             "provider": provider, "model": result.get("model"), "response_id": result.get("id"),
             "usage": result.get("usage"), "status": result.get("status"),
-            "stop_reason": result.get("stop_reason") or (result.get("incomplete_details") or {}).get("reason"),
+            "stop_reason": result.get("stop_reason") or details.get("reason"),
         }
         if provider == "openai":
-            parts = [part for item in result.get("output", []) if item.get("type") == "message"
-                     for part in item.get("content", []) if part.get("type") == "output_text"]
+            rows = result.get("output")
+            if (result.get("status") not in {"completed", "incomplete"} or not isinstance(rows, list)
+                    or any(not isinstance(row, dict) for row in rows)):
+                raise ModelRequestError(bad_envelope)
+            parts = []
+            for row in rows:
+                if row.get("type") == "message":
+                    content = row.get("content")
+                    if not isinstance(content, list) or any(not isinstance(part, dict) for part in content):
+                        raise ModelRequestError(bad_envelope)
+                    parts.extend(part for part in content if part.get("type") == "output_text")
         else:
-            parts = [part for part in result.get("content", []) if part.get("type") == "text"]
-        output = "".join(part.get("text", "") for part in parts)
+            content = result.get("content")
+            if not isinstance(content, list) or any(not isinstance(part, dict) for part in content):
+                raise ModelRequestError(bad_envelope)
+            parts = [part for part in content if part.get("type") == "text"]
+        if any(not isinstance(part.get("text"), str) for part in parts):
+            raise ModelRequestError(bad_envelope)
+        output = "".join(part["text"] for part in parts)
         try:
             reply = json.loads(output)
         except ValueError as error:

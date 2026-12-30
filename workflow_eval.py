@@ -1,6 +1,7 @@
 """Run matched framework evaluations on small, repo-local agent workflows."""
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from hashlib import sha256
@@ -24,15 +25,19 @@ from workflow_diagnostics import add_commands, run_diagnostic, validate_handoff_
 from workflow_goals import (
     GOAL_LAYOUTS, blocked_trials, render_task, validate_goal_families, validate_goal_spec,
 )
+from workflow_pilot import (
+    PILOT_DESIGN, expand_pilot_cases, reference_responder, score_packet_decision, validate_pilot_families,
+)
 from workflow_runtime import (
-    attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now,
+    attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, resolved_models, utc_now,
 )
 
 
 RUN_VERSION = "0.4"
 RUN_SOURCES = (
     "workflow_eval.py", "workflow_analysis.py", "workflow_diagnostics.py",
-    "workflow_context.py", "workflow_goals.py", "workflow_runtime.py", "model_api.py", "benchmark.py",
+    "workflow_context.py", "workflow_goals.py", "workflow_pilot.py", "workflow_packet_replay.py",
+    "workflow_runtime.py", "model_api.py", "benchmark.py",
 )
 WORKFLOW_STAGES = {
     "sequence": ("analyst", "final"),
@@ -44,7 +49,11 @@ WORKFLOW_STAGES = {
 STRING = {"type": "string"}
 DEFAULT_PAIR = ("first_principles", "inversion")
 DEFAULT_SPLIT = "development"
-DESIGN_CASE_FILES = {"hierarchy": "goal_hierarchy_cases.json", "context": "context_workflow_cases.json"}
+DESIGN_CASE_FILES = {
+    "hierarchy": "goal_hierarchy_cases.json",
+    "context": "context_workflow_cases.json",
+    PILOT_DESIGN: "context_pilot_cases.json",
+}
 
 
 def validate_outcome(case):
@@ -90,12 +99,14 @@ def study_inputs(args):
         fingerprints[name] = sha256(raw).hexdigest()
     cards = inputs["frameworks"]["cards"]
     study = inputs["study"]
+    if args.design == PILOT_DESIGN and args.pair and tuple(args.pair) != DEFAULT_PAIR:
+        raise ValueError("The calibration pilot fixes first principles followed by inversion.")
     if args.design != "screen":
         study["focal_pair"] = list(args.pair or DEFAULT_PAIR)
     elif args.pair:
         raise ValueError("Choose quick, focal, hierarchy, or context to evaluate a specific pair.")
     conditions = conditions_for(study, cards, "screen" if args.design == "screen" else "focal")
-    if args.design in {"quick", "context"}:
+    if args.design in {"quick", "context", PILOT_DESIGN}:
         conditions = [
             row for row in conditions
             if all(len(slot) == 1 for slot in row["guides"])
@@ -115,8 +126,10 @@ def study_inputs(args):
             if (slots := tuple(tuple(slot) for slot in row["guides"])) in policies
         ]
 
-    cases = {case["id"]: case for case in inputs["workflow_cases"]["cases"]}
-    if len(cases) != len(inputs["workflow_cases"]["cases"]):
+    fixture = inputs["workflow_cases"]
+    records = expand_pilot_cases(fixture["families"]) if args.design == PILOT_DESIGN else fixture["cases"]
+    cases = {case["id"]: case for case in records}
+    if len(cases) != len(records):
         raise ValueError("Workflow case IDs must be unique.")
     splits = {}
     for case in cases.values():
@@ -139,6 +152,8 @@ def study_inputs(args):
         if "handoff_probe" in case:
             validate_handoff_probe(case)
 
+    if args.design == PILOT_DESIGN:
+        validate_pilot_families(cases)
     split = case_split(args)
     cases = {case_id: case for case_id, case in cases.items() if case["split"] == split}
     if args.design == "hierarchy":
@@ -154,14 +169,20 @@ def study_inputs(args):
 
 def make_plan(cases, conditions, args):
     contrasts = comparison_plan(conditions)
-    if args.design == "context":
+    if args.design in {"context", PILOT_DESIGN}:
         primary_terms = {ordered(*(args.pair or DEFAULT_PAIR))["id"]: 1, ordered(GENERIC, GENERIC)["id"]: -1}
         for contrast in contrasts:
             if contrast["terms"] == primary_terms:
                 contrast["primary"] = True
     comparison = getattr(args, "comparison", None)
+    if args.design == PILOT_DESIGN:
+        if comparison not in {None, "primary"}:
+            raise ValueError("The calibration pilot runs the primary comparison.")
+        comparison = "primary"
     if comparison:
-        contrasts = [item for item in contrasts if item["comparison"] == comparison]
+        contrasts = [item for item in contrasts if (
+            item.get("primary") if comparison == "primary" else item["comparison"] == comparison
+        )]
         if not contrasts:
             raise ValueError(f"Comparison {comparison!r} is unavailable in the {args.design} design.")
         included = {arm for contrast in contrasts for arm in contrast["terms"]}
@@ -198,6 +219,14 @@ def make_plan(cases, conditions, args):
         plan["context_study"] = {"passes": list(CONTEXT_PASSES), "final_guide": GENERIC,
                                  "max_context_bytes": CONTEXT_BYTE_LIMIT}
         plan["primary_endpoint"] = "paired_variant_success"
+    if args.design == PILOT_DESIGN:
+        family_sizes = Counter(plan["case_families"].values())
+        plan["calibration"] = {
+            "paired_families": sum(size == 2 for size in family_sizes.values()),
+            "unpaired_cases": sum(size == 1 for size in family_sizes.values()),
+        }
+        if not plan["calibration"]["paired_families"]:
+            plan.pop("primary_endpoint")
     return plan
 
 
@@ -340,6 +369,8 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
             result.update(findings=final["findings"], finding_scores=finding_scores)
         result.update(decision=final["decision"], citations=final["citations"],
                       objective={**checks, "passed": all(checks.values())})
+        if final_context is not None and "policy" in case["context_spec"]:
+            result["packet_decision"] = score_packet_decision(case, final_context, final)
         if "goal_context" in case:
             result["goal_diagnostics"] = {
                 "constraint_violation": final["decision"] in outcome.get("forbidden_decisions", []),
@@ -476,6 +507,23 @@ def finalize_run(run):
         contrasts=contrasts,
         resources={"candidate": attempt_totals(candidate_attempts), "judge": attempt_totals(judge_attempts)},
     )
+    if run["plan"]["design"] == PILOT_DESIGN:
+        by_stage = {
+            stage: resolved_models([row["stages"][stage][-1] for row in results if row["stages"][stage]])
+            for stage in WORKFLOW_STAGES["context"]
+        }
+        mixed = [stage for stage, report in by_stage.items() if len(report["models"]) > 1]
+        unresolved = [stage for stage, report in by_stage.items()
+                      if report["responses"] == 0 or report["unknown"]]
+        fixed = not mixed and not unresolved
+        run["model_check"] = {
+            "scripted": run.get("model") == "scripted",
+            "verified": fixed and run.get("model") != "scripted",
+            "mixed_stages": mixed, "unresolved_stages": unresolved, "by_stage": by_stage,
+        }
+        if not fixed and run.get("model") != "scripted":
+            for contrast in contrasts:
+                contrast["paired_variant_success"]["family_interval"] = None
 
 
 def load_run(path):
@@ -502,8 +550,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("plan", "demo", "run"):
         sub = commands.add_parser(command)
-        sub.add_argument("--design", default="quick", choices=("quick", "focal", "screen", "hierarchy", "context"))
-        sub.add_argument("--comparison", help="Select a contrast type, such as stage_assignment or goal_layout.")
+        sub.add_argument("--design", default="quick",
+                         choices=("quick", "focal", "screen", *DESIGN_CASE_FILES))
+        sub.add_argument("--comparison", help="Select a contrast type, such as primary or stage_assignment.")
         sub.add_argument("--pair", nargs=2, metavar=("FIRST", "SECOND"))
         sub.add_argument("--case", action="append", help="Select one case. Repeat to select multiple.")
         sub.add_argument("--split", help="Select a case split. Defaults to the design's development split.")
@@ -550,10 +599,13 @@ def main():
         plan = make_plan(cases, conditions, args)
         if args.design != "screen":
             plan["focal_pair"] = pair
+        if args.design == PILOT_DESIGN:
+            plan.update(input_sha256=fingerprints, source_sha256=source_hashes)
         if args.command == "plan":
             print(json.dumps(plan, indent=2))
             return
         demo = args.command == "demo"
+        pilot_demo = demo and args.design == PILOT_DESIGN
         max_tokens = DEFAULT_OUTPUT_TOKENS if demo else args.max_output_tokens
         definition = {
             "version": RUN_VERSION, "purpose": "scripted verification" if demo else "model evaluation",
@@ -572,7 +624,10 @@ def main():
                 run = {**definition, "id": uuid4().hex, "status": "in_progress", "started_at": utc_now(),
                        "judge": None, "results": []}
             checkpoint = checkpointer(args.output, run)
-            complete = scripted_reply if demo else make_client(args.model, max_tokens=max_tokens)
+            if demo:
+                complete = reference_responder(cases) if pilot_demo else scripted_reply
+            else:
+                complete = make_client(args.model, max_tokens=max_tokens)
             with checkpoint():
                 run["status"] = "in_progress"
                 for key in ("summary", "paired", "contrasts", "resources"):
@@ -580,14 +635,19 @@ def main():
             try:
                 results = evaluate(plan, cases, cards, complete, None, results=run["results"], checkpoint=checkpoint)
                 interrupted = results[-1]["error"] if results[-1]["status"] == "request_error" else None
-                if interrupted is None and (demo or args.judge):
+                if interrupted is None and ((demo and not pilot_demo) or (not demo and args.judge)):
                     interrupted = grade_run(
                         run, "scripted" if demo else args.judge,
                         DEFAULT_OUTPUT_TOKENS if demo else args.judge_max_output_tokens, checkpoint, scripted=demo,
                     )
-                if demo and (len(results) != len(plan["trials"]) or
-                             any(row["status"] != "completed" or "grade" not in row for row in results)):
-                    raise ValueError("A scripted trajectory or rubric check failed.")
+                if demo:
+                    check = "objective" if pilot_demo else "grade"
+                    if len(results) != len(plan["trials"]) or any(
+                        row["status"] != "completed" or check not in row
+                        or (pilot_demo and not (row["objective"]["passed"] and row["packet_decision"]["passed"]))
+                        for row in results
+                    ):
+                        raise ValueError("A scripted trajectory or scoring check failed.")
             finally:
                 with checkpoint():
                     finalize_run(run)
@@ -600,6 +660,8 @@ def main():
             summary = {"status": run["status"], "purpose": run["purpose"],
                        "trials": len(results), "summary": run["summary"],
                        "paired": run["paired"], "contrast_count": len(run["contrasts"])}
+            if "model_check" in run:
+                summary["model_check"] = run["model_check"]
             if plan.get("primary_endpoint"):
                 primary = next((contrast for contrast in run["contrasts"] if contrast.get("primary")), None)
                 if primary:

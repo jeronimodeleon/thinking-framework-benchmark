@@ -1,5 +1,6 @@
 """Checkpoint model attempts and retain their inputs and provider measurements."""
 
+from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
@@ -10,6 +11,8 @@ from threading import Lock
 from time import perf_counter
 
 from model_api import ModelOutputError, ModelRequestError, object_schema, render_input
+
+RECEIVED_STATUSES = {"completed", "invalid_output"}
 
 
 def utc_now():
@@ -166,3 +169,13 @@ def attempt_totals(attempts):
         "measured_call_seconds": sum(attempt.get("seconds", 0) for attempt in attempts),
         "usage_by_model": list(usage_by_model.values()),
     }
+
+
+def resolved_models(attempts):
+    """Count model identities only for calls with a received result."""
+    models = Counter()
+    for attempt in attempts:
+        if attempt["status"] in RECEIVED_STATUSES:
+            model = (attempt.get("provider") or {}).get("model")
+            models[model if isinstance(model, str) and model else None] += 1
+    return {"responses": sum(models.values()), "unknown": models.pop(None, 0), "models": dict(models)}

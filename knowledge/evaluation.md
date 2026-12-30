@@ -52,6 +52,35 @@ python3 workflow_eval.py replay context-demo.json --output context-replay-demo.j
 
 Replay selects the triage variants and pairs complete fixture packets with versions that omit T12's replication claim. One full repeat provides up to 14 eligible contexts and 28 final-only calls. The replay reports exact action and shortlist performance on expected-change and expected-stability pairs. Use `--case context-triage-at-threshold --case context-triage-below-threshold` to schedule only the triage family in the source run.[^repository-docs]
 
+## Context calibration pilot
+
+```sh
+python3 workflow_eval.py plan --design context-pilot
+python3 workflow_eval.py demo --design context-pilot --output pilot-demo.json
+python3 workflow_eval.py run --design context-pilot \
+  --model "openai:YOUR_PINNED_MODEL_ID" --output pilot-run.json
+```
+
+The plan records the case and source hashes. One repeat has 40 trajectories and 120 candidate calls. Select both variants of one family with two `--case` flags for a 12-call preflight. A single variant can check the provider and schema. A paired effect requires both variants. The scripted control applies the policy to received packets. Use `--resume` with the original run options and output path to reuse completed stages.
+
+| Result field | Interpretation |
+| --- | --- |
+| `contrasts[].paired_variant_success` | Equal-family lift, wins in each direction, both-pass and neither-pass counts, and discordance among observed family-repeat groups. The planned bounds include unresolved outcomes. Complete comparisons report conservative 95% Hoeffding bounds on the family means under independent family sampling. The ten public families are for calibration. |
+| `results[].packet_decision` | The action and finding set warranted by the received values under the task rule. Missing, conflicting, or explicitly unknown required values call for verification. The full-case score continues to use the reference evidence. |
+| `summary[].context.passes` | Per-stage recall and decisive-fact correctness. `assignment_delivery` includes confirmed packets and zero delivery when invalid upstream output blocks a handoff. Unresolved requests stay missing and contribute to the planned recall bounds. |
+| `summary[].candidate_resources` | Measured call time and returned token counts by condition with attempt and usage coverage. |
+| `model_check` | Provider-resolved models for extraction, verification, and final decision. Unknown or mixed versions flag an unverified live comparison and suppress its family interval. |
+
+The fixture groups the two variants under a shared family record with one source layout, policy, and choice order. The loader checks each full-case reference against the policy and validates the declared fact change. Use `--case-file PATH --split SPLIT` with the same family format for a separate suite. Use a common provenance ID for rewrites of the same source problem and reserve whole families across fixtures before tuning.
+
+```sh
+python3 workflow_eval.py replay pilot-demo.json --packet-stage final --plan
+python3 workflow_eval.py replay pilot-demo.json --packet-stage final --output pilot-demo-final.json
+python3 workflow_eval.py replay pilot-demo.json --packet-stage verify --output pilot-demo-verify.json
+```
+
+For a live replay, replace `pilot-demo.json` with the saved live run. Each eligible packet yields an original and a controlling-fact edit. If the exact fact was present, the edit removes it. Otherwise the edit restores its reference value when it fits the budget. A third request edits an irrelevant claim when a comparable edit is possible. The plan reports treatment coverage, packet sizes, and unique inputs. The verification replay scores the recovered controlling fact. The final replay scores the decisions warranted by the edited packets and reports whether the action changed. Use the same replay command with `--resume` to continue an interrupted artifact.
+
 ## Goal layout study
 
 ```sh
@@ -124,7 +153,7 @@ Resource summaries tally measured request durations and provider-reported token 
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, 42 context-building, and four research stage-assignment trajectories. Regression tests cover fixed final requests, per-pass fact fidelity, paired scores with missing variants, goal layout isolation, blind labeling, controlled replay, recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, 42 context-building, 40 context calibration, and four research stage-assignment trajectories. Regression tests cover fixed final requests, per-pass fact fidelity, paired scores with missing variants, goal layout isolation, blind labeling, controlled replay, recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

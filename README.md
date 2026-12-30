@@ -47,6 +47,35 @@ python3 workflow_eval.py replay context-demo.json --plan
 
 One repeat has seven guide sequences, three matched case families, 42 trajectories, and 126 candidate calls. The runner scores decisive facts and complete packets after each pass, reports which facts were retained, gained, or lost, and compares exact final decisions. Use `--pair` to choose two framework cards. For a live run use `run --design context --model "openai:YOUR_MODEL_ID" --output context.json`. The context and action scores run in code. [Study design](knowledge/experiment.md#context-building-study)
 
+## Run the 10-family context calibration pilot
+
+The `context-pilot` design compares first principles → inversion with generic → generic on extraction and verification. The final decision stage uses the same model, instructions, generic guide, and answer schema within each case. Its only evidence is the verified packet. The public calibration set has 10 business case families, two variants per family, and 120 candidate calls per repeat. The primary outcome requires the correct action and any required finding set on both variants.
+
+Preview the schedule and run the reference policy offline.
+
+```sh
+python3 workflow_eval.py plan --design context-pilot > pilot-plan.json
+python3 workflow_eval.py demo --design context-pilot --output pilot-demo.json
+```
+
+Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, then replace the model argument with a pinned model ID that supports structured output. Both conditions use that model at every stage. The deterministic graders run by default.
+
+```sh
+python3 workflow_eval.py run --design context-pilot \
+  --model "openai:YOUR_PINNED_MODEL_ID" --output pilot-run.json
+```
+
+Repeat the same command with `--resume` to continue after a request failure. For a 12-call preflight, add `--case pilot-address-change-open --case pilot-address-change-sealed`. The saved run contains the paired lift and win counts, packet-supported decision scores, delivered-fact recall, missing-outcome bounds, and resolved model checks. [Evaluation playbook](knowledge/evaluation.md#context-calibration-pilot)
+
+Replay a saved run to remove or restore the controlling fact in the actual packet the final agent received. Where possible, the replay adds a comparable edit to an irrelevant claim. Use `--packet-stage verify` to test the extraction-to-verification handoff. Preview exact inputs and extra calls before starting.
+
+```sh
+python3 workflow_eval.py replay pilot-run.json --packet-stage final --plan
+python3 workflow_eval.py replay pilot-run.json --packet-stage final --output pilot-final-replay.json
+```
+
+The same commands accept `pilot-demo.json` for offline verification. The [pilot fixtures](data/context_pilot_cases.json) contain the ten families and their reference decisions. [Study design](knowledge/experiment.md#context-calibration-pilot)
+
 ## Run the goal layout study
 
 The `hierarchy` design crosses flat and nested goals with generic guidance and one fixed framework assignment. The same goal statements appear in both layouts. The default cases include six matched families in customer service, sales, and invoice approval. One repeat schedules 48 trajectories and 144 candidate calls. The primary endpoint requires correct action on both variants of each family under generic guidance.

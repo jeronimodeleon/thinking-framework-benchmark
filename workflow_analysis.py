@@ -1,11 +1,14 @@
 """Plan guide contrasts and estimate matched effects by case family."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
+from math import log, sqrt
 from statistics import fmean
 
 from benchmark import GENERIC
 from workflow_context import CONTEXT_PASSES, summarize_context_stages
 from workflow_goals import GOAL_CONTEXTS, GOAL_LAYOUTS
+from workflow_pilot import PILOT_DESIGN
+from workflow_runtime import attempt_totals
 
 
 def goal_comparison_plan(conditions):
@@ -138,6 +141,32 @@ def planned_variant_bounds(terms, scores, known_failures, families, repeats):
     return {"lower": lower / count, "upper": upper / count}
 
 
+def paired_variant_details(terms, scores, estimate):
+    """Count paired outcomes and bound the mean of independent family differences."""
+    treatment = next(arm for arm, weight in terms.items() if weight == 1)
+    control = next(arm for arm, weight in terms.items() if weight == -1)
+    matched = scores[treatment].keys() & scores[control].keys()
+    counts = Counter((scores[treatment][key], scores[control][key]) for key in matched)
+    interval = None
+    families = estimate["base_cases"]
+    if families and len(matched) == estimate["planned_trials"]:
+        radius = sqrt(2 * log(40) / families)
+        interval = {
+            "method": "two-sided Hoeffding bound for family means",
+            "coverage": 0.95, "independent_families": families,
+            "lower": max(-1.0, estimate["delta"] - radius),
+            "upper": min(1.0, estimate["delta"] + radius),
+        }
+    return {
+        "treatment": treatment, "control": control,
+        "treatment_only": counts[True, False], "control_only": counts[False, True],
+        "both": counts[True, True], "neither": counts[False, False],
+        "discordance": (counts[True, False] + counts[False, True]) / len(matched) if matched else None,
+        "unmatched": estimate["planned_trials"] - len(matched),
+        "family_interval": interval,
+    }
+
+
 def summarize_goal_contexts(contexts, trials, actions, repeats):
     summary = {}
     for context in GOAL_CONTEXTS:
@@ -164,12 +193,13 @@ def summarize_trials(plan, results):
     variant_families = {family: family for family in variants}
     goal_contexts = plan.get("goal_contexts")
     context_study = plan.get("context_study")
+    pilot = plan.get("design") == PILOT_DESIGN
     groups = {condition["id"]: [] for condition in plan["conditions"]}
     for row in results:
         groups[row["condition"]].append(row)
 
     summaries, grades, outcomes, joint_success, known_failures = [], {}, {}, {}, {}
-    action_scores, context_scores = {}, {}
+    action_scores, context_scores, delivery_scores, packet_scores = {}, {}, {}, {}
     repeats = plan["repeats"]
     for condition, trials in groups.items():
         grades[condition] = {(row["case"], row["repeat"]): row["grade"]["score"]
@@ -206,11 +236,23 @@ def summarize_trials(plan, results):
         if goal_contexts:
             summary["goal_contexts"] = summarize_goal_contexts(goal_contexts, trials, actions, repeats)
         if context_study:
-            summary["context"], context_scores[condition] = summarize_context_stages(
+            summary["context"], context_scores[condition], delivery_scores[condition] = summarize_context_stages(
                 trials, actions, summary["planned_trials"],
             )
             summary["final_actions_scored"] = len(actions)
             summary["final_actions_correct"] = sum(actions.values())
+        if pilot:
+            judgments = {(row["case"], row["repeat"]): row["packet_decision"]
+                         for row in trials if "packet_decision" in row}
+            packet_scores[condition] = {key: score["passed"] for key, score in judgments.items()}
+            summary["packet_decisions"] = {
+                "scored": len(judgments),
+                **{key: sum(score[key] for score in judgments.values())
+                   for key in ("passed", "unsupported_approval", "avoidable_deferral")},
+            }
+            summary["candidate_resources"] = attempt_totals(
+                [attempt for row in trials for attempts in row["stages"].values() for attempt in attempts],
+            )
         summaries.append(summary)
 
     contrasts, paired = [], []
@@ -223,6 +265,8 @@ def summarize_trials(plan, results):
             variant_joint["planned_outcome_bounds"] = planned_variant_bounds(
                 terms, joint_success, known_failures, variants, repeats,
             )
+        if pilot:
+            variant_joint.update(paired_variant_details(terms, joint_success, variant_joint))
         result = {**contrast, "judge_score": grade, "objective_success": objective,
                   "paired_variant_success": variant_joint}
         if context_study:
@@ -234,6 +278,18 @@ def summarize_trials(plan, results):
                     values = {arm: {key: score[metric] for key, score in context_scores[arm][slot].items()}
                               for arm in terms}
                     result["context"][slot][metric] = matched_effect(terms, values, families, repeats)
+            result["delivered_context"] = {
+                slot: {
+                    metric: matched_effect(terms, {
+                        arm: {key: score[metric] for key, score in delivery_scores[arm][slot].items()}
+                        for arm in terms
+                    }, families, repeats)
+                    for metric in ("recall", "decisive_fact_correct", "passed")
+                }
+                for slot in CONTEXT_PASSES
+            }
+        if pilot:
+            result["packet_decision_success"] = matched_effect(terms, packet_scores, outcome_families, repeats)
         contrasts.append(result)
         if list(terms.values()) == [1, -1] and grade["matched_trials"]:
             left, right = terms
