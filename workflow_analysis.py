@@ -195,7 +195,8 @@ def summarize_trials(plan, results):
     variant_families = {family: family for family in variants}
     goal_contexts = plan.get("goal_contexts")
     context_study = plan.get("context_study")
-    pilot = plan.get("design") in (PILOT_DESIGN, "orchestration")
+    slots = plan.get("context_slots", {})
+    pilot = plan.get("design") in (PILOT_DESIGN, "orchestration", "model-pilot")
     service = plan.get("design") == "support"
     groups = {condition["id"]: [] for condition in plan["conditions"]}
     for row in results:
@@ -241,7 +242,7 @@ def summarize_trials(plan, results):
             summary["goal_contexts"] = summarize_goal_contexts(goal_contexts, trials, actions, repeats)
         if context_study:
             summary["context"], context_scores[condition], delivery_scores[condition] = summarize_context_stages(
-                trials, actions, summary["planned_trials"],
+                trials, actions, summary["planned_trials"], slots.get(condition, CONTEXT_PASSES),
             )
             summary["final_actions_scored"] = len(actions)
             summary["final_actions_correct"] = sum(actions.values())
@@ -285,7 +286,8 @@ def summarize_trials(plan, results):
         if context_study:
             result["final_action_success"] = matched_effect(terms, action_scores, outcome_families, repeats)
             result["context"] = {}
-            for slot in CONTEXT_PASSES:
+            shared_slots = min((slots.get(arm, CONTEXT_PASSES) for arm in terms), key=len)
+            for slot in shared_slots:
                 result["context"][slot] = {}
                 for metric in ("recall", "decisive_fact_correct", "passed"):
                     values = {arm: {key: score[metric] for key, score in context_scores[arm][slot].items()}
@@ -299,8 +301,16 @@ def summarize_trials(plan, results):
                     }, families, repeats)
                     for metric in ("recall", "decisive_fact_correct", "passed")
                 }
-                for slot in CONTEXT_PASSES
+                for slot in shared_slots
             }
+            if slots:
+                result["handoff_to_final"] = {
+                    metric: matched_effect(terms, {
+                        arm: {key: score[metric] for key, score in delivery_scores[arm][slots[arm][-1]].items()}
+                        for arm in terms
+                    }, families, repeats)
+                    for metric in ("recall", "decisive_fact_correct", "passed")
+                }
         if pilot:
             result["packet_decision_success"] = matched_effect(terms, packet_scores, outcome_families, repeats)
             result["joint_action_and_packet"] = matched_effect(terms, grounded_scores, outcome_families, repeats)

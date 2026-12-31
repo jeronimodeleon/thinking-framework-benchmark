@@ -11,7 +11,7 @@ description: Research context for testing the effect of human thinking framework
 * [Experiment design](experiment.md) - Defines the matched conditions, primary comparisons, and run counts.
 * [Business workflow suite](workflows.md) - Describes the implemented workflow cases and ten proposed business scenarios.
 * [Fixed-receiver orchestration studies](orchestration.md) - Defines receiver calibration, four matched workflows and a timed support experiment.
-* [Model comparison](models.md) - Specifies comparisons of compact models, stronger models, and reasoning effort.
+* [Model comparison](models.md) - Runs two model configurations on ten paired families with up to thirteen guide sequences and a token budget.
 * [Evaluation and reproducibility](evaluation.md) - Describes scoring, scripted checks, and commands for running the benchmark.
 * [Benchmark methodology audit](methodology-audit.md) - Compares the runnable benchmark with published evaluation methods and defines the checks for a live study.
 * [Research agent methods](research-agents.md) - Reviews research agents and identifies precedents for local research cases and study automation.

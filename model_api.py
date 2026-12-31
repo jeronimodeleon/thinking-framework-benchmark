@@ -102,10 +102,12 @@ def parse_reply(output, metadata):
     return ModelReply(reply, metadata)
 
 
-def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
+def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS, *, reasoning_effort=None):
     if max_tokens < 1:
         raise ValueError("The output token limit must be positive.")
     provider, separator, model = spec.partition(":")
+    if reasoning_effort is not None and provider != "openai":
+        raise ValueError("Explicit reasoning effort requires the OpenAI Responses API.")
     if not separator or provider not in {"openai", "anthropic", "llama.cpp"} or not model.strip():
         raise ValueError("Specify openai:MODEL_ID, anthropic:MODEL_ID or llama.cpp:ALIAS.")
     if provider == "llama.cpp":
@@ -127,6 +129,8 @@ def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
                 "text": {"format": {"type": "json_schema", "name": "benchmark_reply",
                                     "schema": schema, "strict": True}},
             }
+            if reasoning_effort is not None:
+                body["reasoning"] = {"effort": reasoning_effort}
         else:
             url = "https://api.anthropic.com/v1/messages"
             headers["anthropic-version"] = ANTHROPIC_API_VERSION

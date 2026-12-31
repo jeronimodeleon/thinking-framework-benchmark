@@ -111,17 +111,29 @@ def decode_context(case, reply):
     return {"claims": canonical, "context_score": score_context(case, canonical)}
 
 
-def summarize_context_stages(trials, actions, planned):
+def fact_transitions(first, last):
+    matched = first.keys() & last.keys()
+    transitions = Counter()
+    for key in matched:
+        before, after = (
+            {fact_key(fact) for fact in scores[key]["facts"] if fact["status"] == "correct"}
+            for scores in (first, last)
+        )
+        transitions.update(retained=len(before & after), gained=len(after - before), lost=len(before - after))
+    return {"matched": len(matched), **{key: transitions[key] for key in ("retained", "gained", "lost")}}
+
+
+def summarize_context_stages(trials, actions, planned, slots=CONTEXT_PASSES):
     """Count facts gained and lost in valid packets and relate delivery to final actions."""
-    packets = {slot: {} for slot in CONTEXT_PASSES}
-    estimates = {slot: {} for slot in CONTEXT_PASSES}
-    delivery = {slot: {} for slot in CONTEXT_PASSES}
+    packets = {slot: {} for slot in slots}
+    estimates = {slot: {} for slot in slots}
+    delivery = {slot: {} for slot in slots}
     invalid, delivered = Counter(), Counter()
     absent = {"recall": 0.0, "decisive_fact_correct": False, "passed": False}
     for row in trials:
         key = row["case"], row["repeat"]
         stages = row["stages"]
-        for slot, successor in zip(CONTEXT_PASSES, (*CONTEXT_PASSES[1:], "final")):
+        for slot, successor in zip(slots, (*slots[1:], "final")):
             if slot == "extract" and "worker_1" in stages:
                 # Both readers must finish before the verifier receives a merged packet.
                 if "merged_context_score" in row:
@@ -147,7 +159,7 @@ def summarize_context_stages(trials, actions, planned):
                 delivery[slot][key] = absent
 
     summary = {}
-    for slot in CONTEXT_PASSES:
+    for slot in slots:
         scores = list(estimates[slot].values())
         valid = list(packets[slot].values())
         sent = list(delivery[slot].values())
@@ -172,16 +184,7 @@ def summarize_context_stages(trials, actions, planned):
             },
         }
 
-    first, last = (packets[slot] for slot in CONTEXT_PASSES)
-    matched = first.keys() & last.keys()
-    transitions = Counter()
-    for key in matched:
-        before, after = (
-            {fact_key(fact) for fact in scores[key]["facts"] if fact["status"] == "correct"}
-            for scores in (first, last)
-        )
-        transitions.update(retained=len(before & after), gained=len(after - before), lost=len(before - after))
-
+    first, last = packets[slots[0]], packets[slots[-1]]
     action_context = {label: {"correct": 0, "incorrect": 0, "unavailable": 0}
                       for label in ("complete", "incomplete")}
     for key, score in last.items():
@@ -189,8 +192,14 @@ def summarize_context_stages(trials, actions, planned):
         action = actions.get(key)
         result = "unavailable" if action is None else "correct" if action else "incorrect"
         action_context[label][result] += 1
-    return {
+    result = {
         "passes": summary,
-        "fact_transitions": {"matched": len(matched), **{key: transitions[key] for key in ("retained", "gained", "lost")}},
+        "fact_transitions": fact_transitions(first, last) if len(slots) > 1 else None,
         "final_action_by_context": action_context,
-    }, estimates, delivery
+    }
+    if len(slots) > 2:
+        result["adjacent_transitions"] = {
+            f"{start}_to_{end}": fact_transitions(packets[start], packets[end])
+            for start, end in zip(slots, slots[1:])
+        }
+    return result, estimates, delivery

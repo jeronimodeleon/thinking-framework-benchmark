@@ -72,6 +72,12 @@ CODE_ONLY = ("receiver", "support")
 
 
 def stage_slots(case, condition):
+    if "chain" in condition:
+        passes = (*CONTEXT_PASSES, "recheck")
+        depth = len(condition["chain"])
+        if case["workflow"] != "context" or not 1 <= depth <= len(passes):
+            raise ValueError("A context chain requires one to three guides.")
+        return passes[:depth] + ("final",)
     if "pattern" in condition:
         return PATTERNS[condition["pattern"]]
     return WORKFLOW_STAGES[case["workflow"]]
@@ -319,8 +325,9 @@ def make_plan(cases, conditions, args):
 
 
 def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullcontext, seed=None):
-    first, second = condition["guides"]
     workflow = case["workflow"]
+    if workflow not in ("context", "receiver", "support"):
+        first, second = condition["guides"]
     trace = []
     diagnostics = {"route_correct": None}
     evidence = case.get("evidence", [])
@@ -362,10 +369,11 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
 
     def build_context(slot, guide_ids, received):
         limit = case["context_spec"]["max_claims"]
+        role = "verify" if slot == "recheck" else slot
         request = {
             "stage": slot,
             "task": task,
-            "instruction": PASS_INSTRUCTIONS[slot] + " Use the supplied guide where relevant. "
+            "instruction": PASS_INSTRUCTIONS[role] + " Use the supplied guide where relevant. "
                            "For each claim, copy the exact source ID, field name, and value from the records. "
                            "Respect the claim count and serialized byte limits.",
             "evidence": evidence,
@@ -423,9 +431,12 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
                 final_context = build_handoff(case, condition, cards, complete, stages, checkpoint,
                                               collect, diagnostics)
             else:
-                collect(build_context(CONTEXT_PASSES[0], first, []))
-                collect(build_context(CONTEXT_PASSES[1], second, trace[-1]["claims"]))
-                final_context = trace[-1]["claims"]
+                guides = ([[key] for key in condition["chain"]] if "chain" in condition
+                          else condition["guides"])
+                final_context = []
+                for slot, guide_ids in zip(stage_slots(case, condition)[:-1], guides, strict=True):
+                    collect(build_context(slot, guide_ids, final_context))
+                    final_context = trace[-1]["claims"]
             final_instruction = ("Apply the task's decision rules to the supplied context claims. "
                                  "Use the source IDs carried in those claims when citing evidence.")
             second, evidence = [GENERIC], []

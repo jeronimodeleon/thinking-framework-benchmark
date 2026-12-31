@@ -2,6 +2,12 @@
 
 The study estimates how supplying a human thinking framework changes an agent’s decisions and task performance. The original workflow study varies the guides at the first and final stages. The fixed-receiver studies assign guides upstream and hold the final instructions, guide, model, schema and call settings constant.
 
+## End-to-end model comparison
+
+The [two-model pilot](knowledge/models.md) crosses configurations and upstream guide sequences on the same ten paired policy families. Each model also performs its own final decision under generic instructions. The primary estimand is the difference in the fraction of families passed by the lower-cost model with first principles → inversion and the flagship model with generic → generic. Both variants must have the correct decision and required finding set. Report the matched family counts and differences, missing-outcome bounds, and the two within-model lifts. Compare the lifts to determine whether guidance narrows the generic performance gap. A positive difference in lifts alone does not establish a reversal in rank.
+
+The expanded suite includes the primary comparison. Compare sequences against the generic control at the same depth and report all assignments. The extra generic pass after first principles → inversion controls for another verification opportunity. Measure factual delivery and decision quality separately, with token usage and cost per successful family. Changes in chain length also change inference cost. Treat order, extra passes, individual guides and alternative combinations as exploratory. Confirm any selected configuration on fresh families before making claims of superiority.
+
 ## Fixed-receiver studies
 
 Calibrate the receiver independently on four handoffs per family. Record the exact decision and finding set on each input, both sides of a controlling change, both deletion controls and all four inputs. Define the receiver selection criterion before confirmation. Keep the calibration cases separate from held-out evaluation. A complete reference response alone cannot demonstrate sensitivity to missing or changed evidence.

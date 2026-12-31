@@ -4,6 +4,38 @@ This benchmark evaluates assignments of human reasoning guides to fixed stages o
 
 The library contains 12 draft thinking frameworks and a thirteenth card based on Richards J. Heuer, Jr.’s Analysis of Competing Hypotheses (ACH). Generic guidance is a separate active control. Review the original cards against the book before making book-specific claims.
 
+## Can a smaller model beat a frontier model with better guidance?
+
+The [model comparison pilot](knowledge/models.md) runs the same 20 cases through two models. The primary comparison is **GPT-6 Luna with first principles → inversion versus GPT-6.3 Astra with generic → generic**. Both models also run the other assignment. Each model performs its own evidence passes and final decision. The final agent always receives generic guidance and sees only the last packet as evidence. Both case variants must receive the correct decision and any required findings for the family to pass.
+
+Run from the repository root with Python 3.10 or later. These commands require no key or external package.
+
+```sh
+python3 model_pilot.py cost --suite expanded
+python3 model_pilot.py plan --suite expanded > expanded-plan.json
+python3 model_pilot.py demo --suite expanded
+```
+
+| Suite | Sequences per model | Trajectories | Calls | Estimated USD | USD at output cap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `core` | 2 | 80 | 240 | $3.06 | $6.46 |
+| `expanded` | 13 | 520 | 1,640 | $20.95 | $44.20 |
+
+Choose one suite. The expanded schedule includes the core comparisons, reversed sequences, single-guide controls, sensitivity analysis, competing hypotheses → Bayesian updating, and three-pass chains. Every depth has a generic control. The original [four-workflow study](#compare-workflows-with-a-fixed-final-agent) remains separate.
+
+Estimates cover one repeat at [OpenAI standard rates](https://developers.openai.com/api/docs/pricing/) recorded 2026-12-31. They assume 600–750 uncached input tokens per call and 500 billed output tokens including reasoning. The cap column holds the input estimate fixed and uses 1,200 output tokens per call. Actual charges depend on inputs, reasoning, cache hits, and retries. Both suites use code graders. Check model availability and rates in [the configuration](data/model_pilot.json) before spending. Pass `--config PATH` for a revised copy.
+
+### Run the model comparison
+
+Set `OPENAI_API_KEY` in the environment. The first command runs one complete family, about $2.10 for expanded or $0.31 for core. Inspect `report.json` for usage, invalid outputs and identity checks before resuming. The second command reuses the first family's responses. Use a fresh directory per suite.
+
+```sh
+python3 model_pilot.py run --suite expanded --preflight --output runs/expanded
+python3 model_pilot.py run --suite expanded --output runs/expanded --resume
+```
+
+Read `runs/expanded/report.json`. A positive `primary.delta` favors guided Luna on the matched families. Check `complete`, `model_audit.distinct_and_stable`, the number of matched pairs and `model_audit.unpriced_attempts` first. The `guide_lift` contrasts show how much each model gains over its own generic control. The [measurement guide](knowledge/models.md#reading-the-report) explains handoff quality, uncertainty, order, depth, and cost. A scripted demo checks the runner only.
+
 ## Compare workflows with a fixed final agent
 
 Run from the repository root with Python 3.10 or later. Start with the receiver check, then compare guide assignments within each workflow. These commands use the Python standard library and scripted responses. They make no provider calls.

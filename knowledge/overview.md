@@ -26,6 +26,7 @@ Each condition receives the same case, evidence, workflow, and outcome criteria.
 - `workflow_eval.py` runs six default development cases across four orchestrations and two research variants in an optional split. It supports one generic control and thirteen candidate framework cards. It grades closed decisions, evidence access, and eligible finding sets in code, records stage traces, and can use an optional rubric judge.[^runner-snapshot]
 - `benchmark.py` runs a separate support desk simulator with eight local cases and deterministic scoring of service and staffing outcomes.[^runner-snapshot]
 - [Fixed-receiver studies](orchestration.md) repeat the same cases across four orchestration patterns, calibrate the final agent and evaluate tool choice in the timed support simulator.
+- [Model comparison](models.md) evaluates a lower-cost model and a flagship model on the same ten paired families. The expanded schedule includes thirteen assignments over one to three evidence passes.[^runner-snapshot]
 - The scripted workflow checks completed 42 quick, 66 focal, and 330 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
 
 ## Proposed study expansion

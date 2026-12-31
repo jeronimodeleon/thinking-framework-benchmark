@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Model comparison** Added [two matched model configurations](models.md), equal-depth generic controls, one to three evidence passes, a resumable first-family preflight and usage-based cost estimates. The scripted checks exercise 80 core and 520 expanded trajectories.
 * **Fixed final decisions** Added [receiver calibration, four matched workflows and the timed support experiment](orchestration.md). The local adapter permits structured inference with a loopback llama.cpp server.
 * **Framework library** Added Heuer’s [Analysis of Competing Hypotheses](frameworks.md) and two screening pairs. The existing pairs remain available.
 * **Measurements** Recorded the two local receiver models and a separate exploratory test of missing evidence in [receiver calibration](receiver-calibration.json).

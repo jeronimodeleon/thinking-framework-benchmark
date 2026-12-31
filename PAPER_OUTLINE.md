@@ -24,6 +24,7 @@ Document the guide realizations, case families, model settings, and matched sche
 
 - Table of outcome scores, attempted and matched coverage, and correct route choices by workflow and condition.
 - Plot of paired case-family effects for A → B versus B → A and each position-matched single.
+- Table of both models under generic and guided passes, with the guided lower-cost model versus the generic flagship, each model’s lift and cost per successful family. Report [longer chains](knowledge/models.md) separately with equal-depth controls.
 - Plot of outcome against number of calls and latency. Include staffing and urgent service measures for any simulator runs.
 - Two trace examples showing the same starting case, the evidence observed in each order, and the resulting interventions. Include a case where the reverse or generic condition performs better if one appears in the evaluation.
 

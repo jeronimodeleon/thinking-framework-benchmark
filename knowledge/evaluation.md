@@ -56,6 +56,10 @@ Replay selects the triage variants and pairs complete fixture packets with versi
 
 Run `python3 workflow_eval.py demo --design receiver`, `python3 workflow_eval.py demo --design orchestration` and `python3 workflow_eval.py demo --design support`. Use `plan` for call budgets. For a model run, record the model IDs, token cap, source revision and the resolved per-stage identities. `--final-model` pins a separate receiver in orchestration, support and context-pilot. Use `--final-max-output-tokens` to preserve the calibrated output cap independently of the builder cap. See the [study definitions and commands](orchestration.md).
 
+## Two-model pilot
+
+Run `python3 model_pilot.py cost --suite expanded` for the budget and `python3 model_pilot.py demo --suite expanded` for an offline check. Both models run each complete workflow, with a generic final decision within model. The [two-model protocol](models.md) defines the matched contrasts, preflight, resume procedure, and interpretation of the report.
+
 ## Context calibration pilot
 
 ```sh
