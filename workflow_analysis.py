@@ -9,6 +9,7 @@ from workflow_context import CONTEXT_PASSES, summarize_context_stages
 from workflow_goals import GOAL_CONTEXTS, GOAL_LAYOUTS
 from workflow_pilot import PILOT_DESIGN
 from workflow_runtime import attempt_totals
+from workflow_support import support_summary
 
 
 def goal_comparison_plan(conditions):
@@ -188,18 +189,21 @@ def summarize_trials(plan, results):
     outcome_families = {case: families[case] for case in plan["objective_cases"]}
     by_family = defaultdict(list)
     for case, family in outcome_families.items():
-        by_family[family].append(case)
+        if plan.get("receiver_edits", {}).get(case) != "explicit_unknown":
+            by_family[family].append(case)
     variants = {family: cases for family, cases in by_family.items() if len(cases) > 1}
     variant_families = {family: family for family in variants}
     goal_contexts = plan.get("goal_contexts")
     context_study = plan.get("context_study")
-    pilot = plan.get("design") == PILOT_DESIGN
+    pilot = plan.get("design") in (PILOT_DESIGN, "orchestration")
+    service = plan.get("design") == "support"
     groups = {condition["id"]: [] for condition in plan["conditions"]}
     for row in results:
         groups[row["condition"]].append(row)
 
     summaries, grades, outcomes, joint_success, known_failures = [], {}, {}, {}, {}
     action_scores, context_scores, delivery_scores, packet_scores = {}, {}, {}, {}
+    grounded_scores = {}
     repeats = plan["repeats"]
     for condition, trials in groups.items():
         grades[condition] = {(row["case"], row["repeat"]): row["grade"]["score"]
@@ -245,11 +249,20 @@ def summarize_trials(plan, results):
             judgments = {(row["case"], row["repeat"]): row["packet_decision"]
                          for row in trials if "packet_decision" in row}
             packet_scores[condition] = {key: score["passed"] for key, score in judgments.items()}
+            grounded_scores[condition] = {
+                key: success and packet_scores[condition].get(key, False) for key, success in actions.items()
+            }
+            summary["joint_action_and_packet"] = {
+                "scored": len(actions), "correct": sum(grounded_scores[condition].values()),
+            }
             summary["packet_decisions"] = {
                 "scored": len(judgments),
                 **{key: sum(score[key] for score in judgments.values())
                    for key in ("passed", "unsupported_approval", "avoidable_deferral")},
             }
+        if service:
+            summary["service"] = support_summary(trials)
+        if pilot or service:
             summary["candidate_resources"] = attempt_totals(
                 [attempt for row in trials for attempts in row["stages"].values() for attempt in attempts],
             )
@@ -261,11 +274,11 @@ def summarize_trials(plan, results):
         grade = matched_effect(terms, grades, families, plan["repeats"])
         objective = matched_effect(terms, outcomes, outcome_families, plan["repeats"])
         variant_joint = matched_effect(terms, joint_success, variant_families, plan["repeats"])
-        if goal_contexts or context_study:
+        if goal_contexts or context_study or service:
             variant_joint["planned_outcome_bounds"] = planned_variant_bounds(
                 terms, joint_success, known_failures, variants, repeats,
             )
-        if pilot:
+        if (pilot or service) and len(terms) == 2:
             variant_joint.update(paired_variant_details(terms, joint_success, variant_joint))
         result = {**contrast, "judge_score": grade, "objective_success": objective,
                   "paired_variant_success": variant_joint}
@@ -290,6 +303,7 @@ def summarize_trials(plan, results):
             }
         if pilot:
             result["packet_decision_success"] = matched_effect(terms, packet_scores, outcome_families, repeats)
+            result["joint_action_and_packet"] = matched_effect(terms, grounded_scores, outcome_families, repeats)
         contrasts.append(result)
         if list(terms.values()) == [1, -1] and grade["matched_trials"]:
             left, right = terms

@@ -7,9 +7,11 @@ from pathlib import Path
 from random import Random
 
 from benchmark import ROOT
+from model_api import local_settings
 from workflow_analysis import matched_effect, score_findings, trial_key
 from workflow_context import fact_key, reference_claims
 from workflow_packet_replay import decode_packet_replay, plan_packet_replay, summarize_packet_replay
+from workflow_orchestration import workflow_reference
 from workflow_pilot import reference_responder
 from workflow_runtime import (
     RECEIVED_STATUSES, attempt_totals, checkpointer, decode_answer, locked_artifact, recorded_call, utc_now,
@@ -373,9 +375,15 @@ def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
         return
     if run["source_sha256"] != source_hashes:
         raise ValueError("Replay from the same source revision that recorded the final requests.")
+    model = run.get("final_model", run["model"]) if args.packet_stage == "final" else run["model"]
+    settings = (run.get("final_request_settings", run["request_settings"]) if args.packet_stage == "final"
+                else run["request_settings"])
+    if model.startswith("llama.cpp:"):
+        if settings != {"output_token_limit": settings["output_token_limit"], **local_settings()}:
+            raise ValueError("Use the same local inference settings for replay.")
     definition = {
         "version": "2", "source_run_id": run["id"], "source_sha256": source_hashes,
-        "model": run["model"], "request_settings": run["request_settings"], "plan": plan,
+        "model": model, "request_settings": settings, "plan": plan,
     }
     with locked_artifact(args.output):
         if args.resume:
@@ -398,9 +406,12 @@ def run_diagnostic(args, run, source_hashes, make_client, scripted_reply):
             if plan["candidate_calls"]:
                 cases = run["case_references"]
                 if run["model"] == "scripted":
-                    complete = reference_responder(cases) if args.packet_stage else scripted_reply
+                    if run["plan"]["design"] == "orchestration":
+                        complete = workflow_reference(cases)
+                    else:
+                        complete = reference_responder(cases) if args.packet_stage else scripted_reply
                 else:
-                    complete = make_client(run["model"], max_tokens=run["request_settings"]["output_token_limit"])
+                    complete = make_client(model, max_tokens=settings["output_token_limit"])
                 interrupted = execute_replay(artifact, complete, checkpoint, cases)
         finally:
             with checkpoint():

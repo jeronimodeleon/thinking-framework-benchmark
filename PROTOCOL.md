@@ -1,6 +1,14 @@
 # Study Protocol for Reasoning-Guide Stage Assignment
 
-The study estimates how supplying a human thinking framework changes an agent’s decisions and task performance. The repo-local pilot holds each case and workflow fixed and varies the guides assigned to the first and final stages.
+The study estimates how supplying a human thinking framework changes an agent’s decisions and task performance. The original workflow study varies the guides at the first and final stages. The fixed-receiver studies assign guides upstream and hold the final instructions, guide, model, schema and call settings constant.
+
+## Fixed-receiver studies
+
+Calibrate the receiver independently on four handoffs per family. Record the exact decision and finding set on each input, both sides of a controlling change, both deletion controls and all four inputs. Define the receiver selection criterion before confirmation. Keep the calibration cases separate from held-out evaluation. A complete reference response alone cannot demonstrate sensitivity to missing or changed evidence.
+
+Cross the same ten case families with sequence, specialist routing, parallel synthesis, and review with revision. Within each pattern estimate the paired difference in passing both variants for first principles followed by inversion versus two generic passes. The secondary comparisons replace inversion with sensitivity analysis and compare that sequence with the generic baseline. Report agreement with the received packet, agreement with the full case, and the intersection on all assigned trials. Sample at the family level. One family contributes observations to every pattern. Exploratory differences of paired effects compare each pattern with sequence and include any changes to costs, evidence access and guide exposure. Report all four primary estimates together and account for multiple comparisons before confirmatory claims.
+
+In the separate support experiment cross ACH versus generic investigation with Bayesian versus generic interpretation. The receiver picks one intervention after one timed observation. Both variants must meet the service target without a staffing violation. Keep the same simulated event seed across variants and arms for each family and repeat. [Operational definitions and scope](knowledge/orchestration.md)
 
 ## Repo-local workflow pilot
 
@@ -91,6 +99,6 @@ OpenAI’s migration guidance directs hosted Evals users to Promptfoo. The start
 
 Match comparisons by scenario, repeat, and event seed. Within each base case, average its variant-level paired differences across repeats. Give base cases equal weight when averaging those differences. The report’s percentile bootstrap resamples base cases as groups. With four development base cases, these intervals are checks on the analysis implementation. Size confirmation from exploratory variation and the smallest effect worth detecting. [Paired evaluation methods](https://aclanthology.org/P18-1128/)
 
-Use the screening round to prioritize orders across the library. The bundled 12-pair design gives every framework two partners. It supports conclusions about the orders tested in this suite. Prespecify a small set of contrasts for untouched cases, report scores and guardrail rates by model and scenario type, and mark comparisons chosen after screening as exploratory until they are replicated. For selected triples, use all six orders and include comparable three-pass controls. [Design of order-of-addition experiments](https://doi.org/10.1093/biomet/asz025)
+Use the screening round to prioritize orders across the library. The 14-pair screen retains the original twelve pairs and adds two ACH pairs. Each framework has at least two partners. It supports conclusions about the orders tested in this suite. Prespecify a small set of contrasts for untouched cases, report scores and guardrail rates by model and scenario type, and mark comparisons chosen after screening as exploratory until they are replicated. For selected triples, use all six orders and include comparable three-pass controls. [Design of order-of-addition experiments](https://doi.org/10.1093/biomet/asz025)
 
 Before collecting model results, verify that fixed scripted policies differ where expected, preserve the urgency denominator under every action, and trigger the billing guardrail when the worker is reassigned. Check that cosmetic changes preserve outcomes for the same actions. Record the grader and scenario versions, task score, side effects, cost, and representative traces with the study results.

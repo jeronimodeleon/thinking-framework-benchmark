@@ -4,7 +4,7 @@ title: Evaluation and reproducibility
 description: Describes scoring, scripted checks, and commands for running the benchmark.
 status: draft
 tags: [evaluation, rubric, reproducibility]
-generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-31T12:45:00Z" }
 sources:
   - id: runner-snapshot
     resource: /runner-snapshot.json
@@ -51,6 +51,10 @@ python3 workflow_eval.py replay context-demo.json --output context-replay-demo.j
 ```
 
 Replay selects the triage variants and pairs complete fixture packets with versions that omit T12's replication claim. One full repeat provides up to 14 eligible contexts and 28 final-only calls. The replay reports exact action and shortlist performance on expected-change and expected-stability pairs. Use `--case context-triage-at-threshold --case context-triage-below-threshold` to schedule only the triage family in the source run.[^repository-docs]
+
+## Receiver and workflow checks
+
+Run `python3 workflow_eval.py demo --design receiver`, `python3 workflow_eval.py demo --design orchestration` and `python3 workflow_eval.py demo --design support`. Use `plan` for call budgets. For a model run, record the model IDs, token cap, source revision and the resolved per-stage identities. `--final-model` pins a separate receiver in orchestration, support and context-pilot. Use `--final-max-output-tokens` to preserve the calibrated output cap independently of the builder cap. See the [study definitions and commands](orchestration.md).
 
 ## Context calibration pilot
 
@@ -153,7 +157,7 @@ Resource summaries tally measured request durations and provider-reported token 
 
 ## Observed checks
 
-The snapshot records passing scripted runs for 42 quick, 66 focal, 294 screen, 48 hierarchy, 42 context-building, 40 context calibration, and four research stage-assignment trajectories. Regression tests cover fixed final requests, per-pass fact fidelity, paired scores with missing variants, goal layout isolation, blind labeling, controlled replay, recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
+The snapshot records passing scripted runs for 42 quick, 66 focal, 330 screen, 48 hierarchy, 42 context-building, 40 context calibration, and four research stage-assignment trajectories. Regression tests cover fixed final requests, per-pass fact fidelity, paired scores with missing variants, goal layout isolation, blind labeling, controlled replay, recovery, and mocked provider usage. The support desk snapshot records 88 scripted simulator trajectories. The [paper plan](paper.md) calls for held-out model runs before performance claims.[^runner-snapshot][^repository-docs]
 
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^repository-docs]: The benchmark project's README, protocol, runner, and model client.

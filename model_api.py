@@ -1,6 +1,6 @@
 """Minimal structured-output clients for the repo's model and judge calls."""
 
-from http.client import HTTPException
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 from urllib.error import HTTPError
@@ -42,12 +42,74 @@ def render_input(payload):
     return json.dumps(payload, ensure_ascii=False)
 
 
+def local_settings():
+    port = int(os.environ.get("LLAMA_CPP_PORT", "18764"))
+    if not 1 <= port <= 65535:
+        raise ValueError("LLAMA_CPP_PORT must be a valid TCP port.")
+    return {
+        "host": "127.0.0.1", "port": port, "timeout_seconds": 240,
+        "sampling": {"temperature": 0.0, "seed": 2026, "cache_prompt": True, "stream": False},
+    }
+
+
+def local_client(model, max_tokens):
+    """Require the loopback server to report the requested model alias."""
+    settings = local_settings()
+
+    def complete(payload, properties):
+        body = {
+            "model": model, "messages": [{"role": "user", "content": render_input(payload)}],
+            "max_tokens": max_tokens,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "benchmark_reply", "strict": True, "schema": object_schema(properties)},
+            },
+            **settings["sampling"],
+        }
+        connection = HTTPConnection(settings["host"], settings["port"], timeout=settings["timeout_seconds"])
+        try:
+            connection.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            if response.status != 200:
+                raise ModelRequestError(f"Local inference returned HTTP {response.status}.")
+            result = json.loads(response.read())
+            choice = result["choices"][0]
+            content = choice["message"]["content"]
+            if result.get("model") != model or not isinstance(content, str):
+                raise ModelRequestError("The local response lacks the requested model alias or message.")
+        except (OSError, HTTPException, KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
+            raise ModelRequestError("Invalid or unavailable local inference response.") from error
+        finally:
+            connection.close()
+        metadata = {
+            "provider": "llama.cpp", "model": model, "response_id": result.get("id"),
+            "usage": result.get("usage"), "stop_reason": choice.get("finish_reason"),
+            "timings": result.get("timings"),
+        }
+        return parse_reply(content, metadata)
+
+    return complete
+
+
+def parse_reply(output, metadata):
+    try:
+        reply = json.loads(output)
+    except ValueError as error:
+        raise ModelOutputError(f"{metadata['provider']} did not return complete JSON for {metadata['model']}.",
+                               metadata=metadata, raw_output=output) from error
+    if not isinstance(reply, dict):
+        raise ModelOutputError("The model must return a JSON object.", metadata=metadata, raw_output=output)
+    return ModelReply(reply, metadata)
+
+
 def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
     if max_tokens < 1:
         raise ValueError("The output token limit must be positive.")
     provider, separator, model = spec.partition(":")
-    if not separator or provider not in {"openai", "anthropic"} or not model.strip():
-        raise ValueError("Specify a model as openai:MODEL_ID or anthropic:MODEL_ID.")
+    if not separator or provider not in {"openai", "anthropic", "llama.cpp"} or not model.strip():
+        raise ValueError("Specify openai:MODEL_ID, anthropic:MODEL_ID or llama.cpp:ALIAS.")
+    if provider == "llama.cpp":
+        return local_client(model, max_tokens)
 
     variable = "OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY"
     key = os.environ.get(variable)
@@ -114,15 +176,6 @@ def make_client(spec, max_tokens=DEFAULT_OUTPUT_TOKENS):
             parts = [part for part in content if part.get("type") == "text"]
         if any(not isinstance(part.get("text"), str) for part in parts):
             raise ModelRequestError(bad_envelope)
-        output = "".join(part["text"] for part in parts)
-        try:
-            reply = json.loads(output)
-        except ValueError as error:
-            raise ModelOutputError(f"{provider} did not return complete JSON for {model}.",
-                                   metadata=metadata, raw_output=output) from error
-        if not isinstance(reply, dict):
-            raise ModelOutputError("The model must return a JSON object.",
-                                   metadata=metadata, raw_output=output)
-        return ModelReply(reply, metadata)
+        return parse_reply("".join(part["text"] for part in parts), metadata)
 
     return complete

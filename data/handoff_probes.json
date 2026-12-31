@@ -1,0 +1,122 @@
+{
+  "pilot-address-change": {
+    "anchor": "pilot-address-change-open",
+    "source": "HUB_P38",
+    "required": "minutes_until_handover",
+    "irrelevant": "label_count",
+    "specialists": {
+      "EDIT_RULE": "service",
+      "HUB_P38": "manifest_state",
+      "INTAKE_P38": "recorded_manifest_state"
+    },
+    "reader_source": "HUB_P38"
+  },
+  "pilot-quote-delegation": {
+    "anchor": "pilot-quote-delegation-within-cap",
+    "source": "DELEG_J74",
+    "required": "cap_pct",
+    "irrelevant": "desk_hours",
+    "specialists": {
+      "QUOTE_J74": "requested_discount_pct",
+      "ACCOUNT_NOTES": "rep_expected_discount_pct",
+      "DELEG_J74": "governing_segment"
+    },
+    "reader_source": "QUOTE_J74"
+  },
+  "pilot-freight-surcharge": {
+    "anchor": "pilot-freight-surcharge-over-cap",
+    "source": "ADDENDUM_R5",
+    "required": "capped_surcharge_usd",
+    "irrelevant": "payment_terms_days",
+    "specialists": {
+      "ADDENDUM_R5": "payment_terms_days",
+      "ESTIMATE_F72": "expected_surcharge_usd",
+      "INVOICE_F72": "surcharge_usd"
+    },
+    "reader_source": "ADDENDUM_R5"
+  },
+  "pilot-component-substitution": {
+    "anchor": "pilot-component-substitution-meets-load",
+    "source": "ACCEPT_Q52",
+    "required": "connector",
+    "irrelevant": "operator_shift",
+    "specialists": {
+      "ACCEPT_Q52": "load_newtons",
+      "VENDOR_Q52": "claimed_load_newtons",
+      "SPEC_Q52": "disposition_window_hours"
+    },
+    "reader_source": "ACCEPT_Q52"
+  },
+  "pilot-overflow-staging": {
+    "anchor": "pilot-overflow-staging-short-one",
+    "source": "DISPATCH_Y4",
+    "required": "pallet_count",
+    "irrelevant": "carrier_batch",
+    "specialists": {
+      "MOVE_Y4": "required_scan_count",
+      "DISPATCH_Y4": "prior_estimate_slots",
+      "OPER_LIVE": "free_overflow_slots"
+    },
+    "reader_source": "DISPATCH_Y4"
+  },
+  "pilot-survey-eligibility": {
+    "anchor": "pilot-survey-eligibility-above-cap",
+    "source": "SYNTH_RULE",
+    "required": "max_nonresponse_pct",
+    "irrelevant": "review_wave",
+    "specialists": {
+      "SYNTH_RULE": "review_wave",
+      "AUDIT_C86": "item_nonresponse_pct",
+      "FIELD_NOTE_C86": "estimated_nonresponse_pct"
+    },
+    "reader_source": "SYNTH_RULE"
+  },
+  "pilot-localization-budget": {
+    "anchor": "pilot-localization-budget-within-budget",
+    "source": "RELEASE_WR",
+    "required": "cap_usd",
+    "irrelevant": "rollout_window",
+    "specialists": {
+      "L10N_QUOTE": "binding_total_usd",
+      "RELEASE_WR": "earlier_budget_usd",
+      "REGION_WR": "surveyed_interest_count"
+    },
+    "reader_source": "RELEASE_WR"
+  },
+  "pilot-paper-rebalance": {
+    "anchor": "pilot-paper-rebalance-at-slippage-cap",
+    "source": "PAPER_LIMITS",
+    "required": "minimum_cash_usd",
+    "irrelevant": "strategy",
+    "specialists": {
+      "PORT_PAPER": "earlier_slippage_bps",
+      "PAPER_LIMITS": "max_turnover_pct",
+      "DESK_NEW": "current_slippage_bps"
+    },
+    "reader_source": "PAPER_LIMITS"
+  },
+  "pilot-event-certificate": {
+    "anchor": "pilot-event-certificate-different-venue",
+    "source": "CONTRACT_E63",
+    "required": "required_site",
+    "irrelevant": "signed_month",
+    "specialists": {
+      "CONTRACT_E63": "organizer",
+      "CERT_E63": "covered_site",
+      "BOOKING_E63": "proposed_venue"
+    },
+    "reader_source": "CONTRACT_E63"
+  },
+  "pilot-pop-up-test": {
+    "anchor": "pilot-pop-up-test-at-ceiling",
+    "source": "PILOT_CHARTER",
+    "required": "exit_fee_ceiling_usd",
+    "irrelevant": "duration_weeks",
+    "specialists": {
+      "PILOT_CHARTER": "competitor_count_limit",
+      "MARKET_LK": "public_comments_count",
+      "LEASE_LK": "binding_exit_fee_usd"
+    },
+    "reader_source": "PILOT_CHARTER"
+  }
+}

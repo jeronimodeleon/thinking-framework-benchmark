@@ -4,7 +4,7 @@ title: Business workflow suite
 description: Describes the implemented workflow cases and ten proposed business scenarios.
 status: draft
 tags: [scenarios, business-workflows, agent-orchestration]
-generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-31T12:45:00Z" }
 sources:
   - id: runner-snapshot
     resource: /runner-snapshot.json
@@ -43,6 +43,10 @@ The optional research split reuses parallel research and synthesis. Its two tria
 The goal layout study uses two source readers and a final decision stage. Six independent development families cover the refund window, replacement inventory reservations, sales consent, the priority of speed versus cost, partial invoice payment, and duplicate settlement. Each family has two variants linked by a change to one evidentiary fact. The judge sees the same canonical task in each layout. [Study plan](experiment.md#goal-layout-study)
 
 The context-building study uses sequential extraction and verification before a fixed final decision stage. Both passes read the source records and transmit structured claims. The paired development cases encode triage replication, refund eligibility, and invoice payment so source values can be scored on each pass. [Study plan](experiment.md#context-building-study)
+
+## Matched orchestration cases
+
+The [fixed-receiver studies](orchestration.md) reuse the two variants in each family for every pattern. The ten decisions cover customer address correction, sales discount delegation, freight surcharges, component substitution, overflow staging, survey eligibility, translation funding, a simulated investment rebalance, venue insurance and a market test. The support experiment separately uses four paired simulator families.
 
 ## Proposed business coverage
 

@@ -1,5 +1,11 @@
 # Bundle history
 
+## 2026-12-31
+
+* **Fixed final decisions** Added [receiver calibration, four matched workflows and the timed support experiment](orchestration.md). The local adapter permits structured inference with a loopback llama.cpp server.
+* **Framework library** Added Heuer’s [Analysis of Competing Hypotheses](frameworks.md) and two screening pairs. The existing pairs remain available.
+* **Measurements** Recorded the two local receiver models and a separate exploratory test of missing evidence in [receiver calibration](receiver-calibration.json).
+
 ## 2026-12-30
 
 * **Context calibration** Added the two-condition pilot, ten paired case families, scores for decisions supported by received packets, and controlled edits to both handoffs. [Study design](experiment.md#context-calibration-pilot) · [Run commands](evaluation.md#context-calibration-pilot)

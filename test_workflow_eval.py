@@ -111,8 +111,8 @@ class WorkflowAnalysisTests(unittest.TestCase):
         _, _, contrasts = summarize_trials(plan, results)
         assignments = [row for row in contrasts if row["comparison"] == "stage_assignment"]
         interactions = [row for row in contrasts if row["comparison"] == "interaction"]
-        self.assertEqual(len(assignments), 12)
-        self.assertEqual(len(interactions), 24)
+        self.assertEqual(len(assignments), 14)
+        self.assertEqual(len(interactions), 28)
         self.assertTrue(all(row["judge_score"]["base_cases"] == 4 for row in assignments))
 
     def test_comparison_selection_executes_only_its_required_arms(self):

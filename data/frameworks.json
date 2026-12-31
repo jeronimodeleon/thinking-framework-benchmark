@@ -1,5 +1,5 @@
 {
-  "version": "0.1-draft",
+  "version": "0.2-draft",
   "cards": {
     "generic": {
       "title": "General decision guidance",
@@ -78,6 +78,12 @@
       "when": "Use when several plausible states matter and there is little basis for assigning their probabilities.",
       "method": "For each state, identify the best feasible action. Estimate how far each alternative would fall short in that state. Compare the largest shortfall for each action and choose the smallest.",
       "limit": "Use plausible states and check hard constraints separately."
+    },
+    "ach": {
+      "title": "Analysis of Competing Hypotheses",
+      "when": "Use when several plausible explanations fit the observations and suggest different actions.",
+      "method": "List the plausible alternatives. Compare each observation across them. Look for facts that contradict the leading explanation, check their sources, and identify what evidence would change the conclusion.",
+      "limit": "Separate missing from contrary evidence. Repeated reports from one source provide limited independent support."
     }
   }
 }

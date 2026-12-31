@@ -7,9 +7,10 @@ description: Research context for testing the effect of human thinking framework
 # Human Thinking Frameworks benchmark
 
 * [Benchmark overview](overview.md) - Defines the research question, project constraints, and current implementation.
-* [Framework library](frameworks.md) - Records the twelve draft framework cards and the selected pairs.
+* [Framework library](frameworks.md) - Records thirteen candidate framework cards and the selected pairs.
 * [Experiment design](experiment.md) - Defines the matched conditions, primary comparisons, and run counts.
 * [Business workflow suite](workflows.md) - Describes the implemented workflow cases and ten proposed business scenarios.
+* [Fixed-receiver orchestration studies](orchestration.md) - Defines receiver calibration, four matched workflows and a timed support experiment.
 * [Model comparison](models.md) - Specifies comparisons of compact models, stronger models, and reasoning effort.
 * [Evaluation and reproducibility](evaluation.md) - Describes scoring, scripted checks, and commands for running the benchmark.
 * [Benchmark methodology audit](methodology-audit.md) - Compares the runnable benchmark with published evaluation methods and defines the checks for a live study.
@@ -22,4 +23,5 @@ description: Research context for testing the effect of human thinking framework
 # Records
 
 * [Runner snapshot](runner-snapshot.json) - Captures case and framework IDs, plan counts, source fingerprints, and scripted check output.
+* [Receiver calibration](receiver-calibration.json) - Records per-family outcomes, model settings and hashes for the local receiver study.
 * [Bundle history](log.md) - Records meaningful documentation changes.

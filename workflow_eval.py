@@ -15,7 +15,7 @@ from uuid import uuid4
 from benchmark import DEFAULT_SEED, GENERIC, ROOT, conditions_for, ordered
 from model_api import (
     ANTHROPIC_API_VERSION, DEFAULT_OUTPUT_TOKENS, REQUEST_TIMEOUT_SECONDS,
-    ModelOutputError, ModelRequestError, make_client, object_schema,
+    ModelOutputError, ModelRequestError, local_settings, make_client, object_schema,
 )
 from workflow_analysis import comparison_plan, score_findings, summarize_trials, trial_key
 from workflow_context import (
@@ -24,6 +24,13 @@ from workflow_context import (
 from workflow_diagnostics import add_commands, run_diagnostic, validate_handoff_probe
 from workflow_goals import (
     GOAL_LAYOUTS, blocked_trials, render_task, validate_goal_families, validate_goal_spec,
+)
+from workflow_orchestration import (
+    PATTERNS, build_handoff, configure_sources, workflow_arms, workflow_contrasts, workflow_reference,
+)
+from workflow_receiver import receiver_cases, receiver_summary
+from workflow_support import (
+    SUPPORT_STAGES, event_seed, run_support, support_arms, support_cases, support_contrasts, support_reference,
 )
 from workflow_pilot import (
     PILOT_DESIGN, expand_pilot_cases, reference_responder, score_packet_decision, validate_pilot_families,
@@ -37,7 +44,8 @@ RUN_VERSION = "0.4"
 RUN_SOURCES = (
     "workflow_eval.py", "workflow_analysis.py", "workflow_diagnostics.py",
     "workflow_context.py", "workflow_goals.py", "workflow_pilot.py", "workflow_packet_replay.py",
-    "workflow_runtime.py", "model_api.py", "benchmark.py",
+    "workflow_runtime.py", "model_api.py", "benchmark.py", "simulator.py",
+    "workflow_orchestration.py", "workflow_support.py", "workflow_receiver.py",
 )
 WORKFLOW_STAGES = {
     "sequence": ("analyst", "final"),
@@ -45,6 +53,8 @@ WORKFLOW_STAGES = {
     "parallel": ("worker_1", "worker_2", "final"),
     "review": ("analyst", "reviewer", "final"),
     "context": (*CONTEXT_PASSES, "final"),
+    "receiver": ("final",),
+    "support": SUPPORT_STAGES,
 }
 STRING = {"type": "string"}
 DEFAULT_PAIR = ("first_principles", "inversion")
@@ -53,7 +63,18 @@ DESIGN_CASE_FILES = {
     "hierarchy": "goal_hierarchy_cases.json",
     "context": "context_workflow_cases.json",
     PILOT_DESIGN: "context_pilot_cases.json",
+    "orchestration": "context_pilot_cases.json",
+    "receiver": "context_pilot_cases.json",
+    "support": "scenarios.json",
 }
+FIXED_DESIGNS = (PILOT_DESIGN, "receiver", "orchestration", "support")
+CODE_ONLY = ("receiver", "support")
+
+
+def stage_slots(case, condition):
+    if "pattern" in condition:
+        return PATTERNS[condition["pattern"]]
+    return WORKFLOW_STAGES[case["workflow"]]
 
 
 def validate_outcome(case):
@@ -85,7 +106,9 @@ def validate_outcome(case):
 
 
 def case_split(args):
-    return getattr(args, "split", None) or (args.design if args.design in DESIGN_CASE_FILES else DEFAULT_SPLIT)
+    default = {"support": DEFAULT_SPLIT, "orchestration": PILOT_DESIGN, "receiver": PILOT_DESIGN}
+    standard = args.design if args.design in DESIGN_CASE_FILES else DEFAULT_SPLIT
+    return getattr(args, "split", None) or default.get(args.design, standard)
 
 
 def study_inputs(args):
@@ -97,16 +120,34 @@ def study_inputs(args):
         raw = (path or ROOT / "data" / f"{name}.json").read_bytes()
         inputs[name] = json.loads(raw)
         fingerprints[name] = sha256(raw).hexdigest()
+    if getattr(args, "include_unknown", False) and args.design != "receiver":
+        raise ValueError("Use --include-unknown with --design receiver.")
+    if getattr(args, "workflow", None) and args.design != "orchestration":
+        raise ValueError("Use --workflow with --design orchestration.")
+    if args.design in ("orchestration", "receiver"):
+        raw = (ROOT / "data" / "handoff_probes.json").read_bytes()
+        fingerprints["handoff_probes"] = sha256(raw).hexdigest()
+        probes = json.loads(raw)
     cards = inputs["frameworks"]["cards"]
     study = inputs["study"]
     if args.design == PILOT_DESIGN and args.pair and tuple(args.pair) != DEFAULT_PAIR:
         raise ValueError("The calibration pilot fixes first principles followed by inversion.")
+    if args.design == "receiver" and args.pair:
+        raise ValueError("Receiver calibration has a fixed generic final guide.")
     if args.design != "screen":
-        study["focal_pair"] = list(args.pair or DEFAULT_PAIR)
+        default = ("ach", "bayesian_updating") if args.design == "support" else DEFAULT_PAIR
+        study["focal_pair"] = list(args.pair or default)
     elif args.pair:
         raise ValueError("Choose quick, focal, hierarchy, or context to evaluate a specific pair.")
     conditions = conditions_for(study, cards, "screen" if args.design == "screen" else "focal")
-    if args.design in {"quick", "context", PILOT_DESIGN}:
+    if args.design == "orchestration":
+        patterns = dict.fromkeys(getattr(args, "workflow", None) or PATTERNS)
+        conditions = workflow_arms(patterns, args.pair)
+    elif args.design == "support":
+        conditions = support_arms(study["focal_pair"])
+    elif args.design == "receiver":
+        conditions = [{"id": "fixed_receiver", "guides": [[], [GENERIC]]}]
+    elif args.design in {"quick", "context", PILOT_DESIGN}:
         conditions = [
             row for row in conditions
             if all(len(slot) == 1 for slot in row["guides"])
@@ -127,7 +168,12 @@ def study_inputs(args):
         ]
 
     fixture = inputs["workflow_cases"]
-    records = expand_pilot_cases(fixture["families"]) if args.design == PILOT_DESIGN else fixture["cases"]
+    if args.design in (PILOT_DESIGN, "receiver", "orchestration"):
+        records = expand_pilot_cases(fixture["families"])
+    elif args.design == "support":
+        records = support_cases(fixture["cases"], study).values()
+    else:
+        records = fixture["cases"]
     cases = {case["id"]: case for case in records}
     if len(cases) != len(records):
         raise ValueError("Workflow case IDs must be unique.")
@@ -137,6 +183,10 @@ def study_inputs(args):
         split = case.setdefault("split", DEFAULT_SPLIT)
         if splits.setdefault(family, split) != split:
             raise ValueError(f"Variants of {family} must stay in one split.")
+        if args.design == "support":
+            continue
+        if case["workflow"] in CODE_ONLY:
+            raise ValueError("Use the dedicated receiver or support design for these cases.")
         if case["workflow"] not in WORKFLOW_STAGES or not case["rubric"]:
             raise ValueError(f"Define a supported workflow and rubric for {case['id']}.")
         if case["workflow"] == "parallel" and len(case["evidence"]) != 2:
@@ -152,14 +202,24 @@ def study_inputs(args):
         if "handoff_probe" in case:
             validate_handoff_probe(case)
 
-    if args.design == PILOT_DESIGN:
+    if args.design in (PILOT_DESIGN, "receiver", "orchestration"):
         validate_pilot_families(cases)
+    if args.design == "orchestration":
+        for case in cases.values():
+            configure_sources(case, probes[case["base_case"]])
+    elif args.design == "receiver":
+        cases = receiver_cases(cases, probes, include_unknown=getattr(args, "include_unknown", False))
     split = case_split(args)
     cases = {case_id: case for case_id, case in cases.items() if case["split"] == split}
     if args.design == "hierarchy":
         validate_goal_families(cases)
     if args.case:
-        cases = {case: cases[case] for case in dict.fromkeys(args.case)}
+        if args.design == "receiver":
+            if not set(args.case) <= {c["base_case"] for c in cases.values()}:
+                raise ValueError("For receiver calibration, select whole family IDs with --case.")
+            cases = {key: c for key, c in cases.items() if c["base_case"] in args.case}
+        else:
+            cases = {case: cases[case] for case in dict.fromkeys(args.case)}
     if not cases or args.repeats < 1:
         raise ValueError("Select at least one case and one repeat.")
     if args.design == "context" and any(case["workflow"] != "context" for case in cases.values()):
@@ -168,7 +228,14 @@ def study_inputs(args):
 
 
 def make_plan(cases, conditions, args):
-    contrasts = comparison_plan(conditions)
+    if args.design == "orchestration":
+        contrasts = workflow_contrasts(conditions)
+    elif args.design == "support":
+        contrasts = support_contrasts(conditions)
+    elif args.design == "receiver":
+        contrasts = []
+    else:
+        contrasts = comparison_plan(conditions)
     if args.design in {"context", PILOT_DESIGN}:
         primary_terms = {ordered(*(args.pair or DEFAULT_PAIR))["id"]: 1, ordered(GENERIC, GENERIC)["id"]: -1}
         for contrast in contrasts:
@@ -188,12 +255,19 @@ def make_plan(cases, conditions, args):
         included = {arm for contrast in contrasts for arm in contrast["terms"]}
         conditions = [condition for condition in conditions if condition["id"] in included]
     rng = Random(args.seed)
-    if args.design in DESIGN_CASE_FILES:
+    if args.design in DESIGN_CASE_FILES and args.design != "receiver":
         assignments = list(blocked_trials(cases, conditions, args.repeats, rng))
     else:
+        extra = {c["base_case"]: key for key, c in cases.items()
+                 if args.design == "receiver" and c["edit"] == "explicit_unknown"}
         assignments = [(case_id, condition["id"], repeat)
-                       for case_id in cases for condition in conditions for repeat in range(1, args.repeats + 1)]
+                       for case_id in cases if case_id not in extra.values()
+                       for condition in conditions for repeat in range(1, args.repeats + 1)]
         rng.shuffle(assignments)
+        if extra:
+            # Append the follow-up in omission order to preserve the original forty requests.
+            assignments += [(extra[cases[key]["base_case"]], arm, repeat)
+                            for key, arm, repeat in assignments if cases[key]["edit"] == "missing"]
     plan = {
         "design": args.design,
         "comparison": comparison,
@@ -201,17 +275,31 @@ def make_plan(cases, conditions, args):
         "seed": args.seed,
         "repeats": args.repeats,
         "cases": {case_id: case["workflow"] for case_id, case in cases.items()},
-        "stage_slots": {case_id: list(WORKFLOW_STAGES[case["workflow"]]) for case_id, case in cases.items()},
         "case_families": {case_id: case.get("base_case", case_id) for case_id, case in cases.items()},
-        "objective_cases": [case_id for case_id, case in cases.items() if "outcome" in case],
+        "objective_cases": [key for key, case in cases.items() if "outcome" in case or args.design == "support"],
         "conditions": conditions,
         "contrasts": contrasts,
         "trials": [{"case": case, "condition": condition, "repeat": repeat}
                    for case, condition, repeat in assignments],
-        "candidate_calls": sum(len(WORKFLOW_STAGES[case["workflow"]]) for case in cases.values())
-                           * len(conditions) * args.repeats,
-        "judge_calls_if_enabled": len(assignments),
+        "candidate_calls": sum(len(stage_slots(case, arm)) for case in cases.values()
+                               for arm in conditions) * args.repeats,
+        "judge_calls_if_enabled": 0 if args.design in CODE_ONLY else len(assignments),
     }
+    if args.design == "orchestration":
+        plan["stages_by_condition"] = {arm["id"]: list(PATTERNS[arm["pattern"]]) for arm in conditions}
+    else:
+        plan["stage_slots"] = {key: list(WORKFLOW_STAGES[case["workflow"]]) for key, case in cases.items()}
+    if args.design == "receiver":
+        plan["receiver_edits"] = {key: case["edit"] for key, case in cases.items()}
+        plan["primary_endpoint"] = "all_four"
+    if args.design == "support":
+        for row in plan["trials"]:
+            row["event_seed"] = event_seed(args.seed, plan["case_families"][row["case"]], row["repeat"])
+        if any(size == 2 for size in Counter(plan["case_families"].values()).values()):
+            plan["primary_endpoint"] = "paired_variant_success"
+    if args.design in FIXED_DESIGNS:
+        plan["final_guide"] = GENERIC
+        plan["final_calls"] = len(assignments)
     if args.design == "hierarchy":
         plan["goal_contexts"] = {case_id: case["goal_context"] for case_id, case in cases.items()}
         plan["primary_endpoint"] = "paired_variant_success"
@@ -219,7 +307,7 @@ def make_plan(cases, conditions, args):
         plan["context_study"] = {"passes": list(CONTEXT_PASSES), "final_guide": GENERIC,
                                  "max_context_bytes": CONTEXT_BYTE_LIMIT}
         plan["primary_endpoint"] = "paired_variant_success"
-    if args.design == PILOT_DESIGN:
+    if args.design in (PILOT_DESIGN, "orchestration"):
         family_sizes = Counter(plan["case_families"].values())
         plan["calibration"] = {
             "paired_families": sum(size == 2 for size in family_sizes.values()),
@@ -230,17 +318,17 @@ def make_plan(cases, conditions, args):
     return plan
 
 
-def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullcontext):
+def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullcontext, seed=None):
     first, second = condition["guides"]
     workflow = case["workflow"]
     trace = []
-    route_correct = None
-    evidence = case["evidence"]
+    diagnostics = {"route_correct": None}
+    evidence = case.get("evidence", [])
     outcome = case.get("outcome")
-    task = render_task(case, condition.get("goal_layout", "flat"))
+    task = render_task(case, condition.get("goal_layout", "flat")) if workflow != "support" else None
     score_eligible_findings = outcome is not None and "eligible_findings" in outcome
     if stages is None:
-        stages = {slot: [] for slot in WORKFLOW_STAGES[workflow]}
+        stages = {slot: [] for slot in stage_slots(case, condition)}
 
     def step(slot, stage, instruction, guide_ids, sources, handoffs=(), routes=None, context=None):
         request = {
@@ -305,12 +393,16 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
                          "and handoffs. Cite evidence IDs where relevant.")
     final_context = None
     try:
+        if workflow == "support":
+            result = run_support(case, condition, cards, complete, stages, checkpoint, collect, seed)
+            return {"status": "completed", "answer": trace[-1]["answer"], "stages": stages,
+                    "trace": trace, **diagnostics, **result}
         if workflow == "handoff":
             routes = {name: details["description"] for name, details in case["routes"].items()}
             collect(step("router", "router", "Choose the specialist who can resolve the key unknown. "
                          "Include a short handoff.", first, evidence, routes=routes))
             selected = trace[-1]["route"]
-            route_correct = selected == case["expected_route"]
+            diagnostics["route_correct"] = selected == case["expected_route"]
             evidence = evidence + case["routes"][selected]["evidence"]
             final_stage = f"specialist:{selected}"
             final_instruction = f"Work as the {selected} specialist. {final_instruction}"
@@ -324,10 +416,16 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
                 ]
                 collect(*(task.result() for task in tasks))
             evidence = []
-        elif workflow == "context":
-            collect(build_context(CONTEXT_PASSES[0], first, []))
-            collect(build_context(CONTEXT_PASSES[1], second, trace[-1]["claims"]))
-            final_context = trace[-1]["claims"]
+        elif workflow in ("context", "receiver"):
+            if workflow == "receiver":
+                final_context = case["packet"]
+            elif "pattern" in condition:
+                final_context = build_handoff(case, condition, cards, complete, stages, checkpoint,
+                                              collect, diagnostics)
+            else:
+                collect(build_context(CONTEXT_PASSES[0], first, []))
+                collect(build_context(CONTEXT_PASSES[1], second, trace[-1]["claims"]))
+                final_context = trace[-1]["claims"]
             final_instruction = ("Apply the task's decision rules to the supplied context claims. "
                                  "Use the source IDs carried in those claims when citing evidence.")
             second, evidence = [GENERIC], []
@@ -342,15 +440,15 @@ def run_case(case, condition, cards, complete, *, stages=None, checkpoint=nullco
         collect(step("final", final_stage, final_instruction, second, evidence, handoffs, context=final_context))
     except ModelRequestError as error:
         return {"status": "request_error", "error": str(error), "trace": trace,
-                "route_correct": route_correct, "stages": stages}
+                **diagnostics, "stages": stages}
     except ModelOutputError as error:
         invalid = {"status": "invalid_output", "error": str(error), "trace": trace,
-                   "route_correct": route_correct, "stages": stages}
-        if outcome:
+                   **diagnostics, "stages": stages}
+        if outcome or workflow == "support":
             invalid["objective"] = {"passed": False}
         return invalid
     result = {"status": "completed", "answer": trace[-1]["answer"], "trace": trace,
-              "route_correct": route_correct, "stages": stages}
+              **diagnostics, "stages": stages}
     if outcome:
         final = trace[-1]
         observed = {source for event in trace for source in event["evidence_ids"]}
@@ -460,20 +558,20 @@ def evaluate(plan, cases, cards, complete, judge, *, results=None, checkpoint=nu
         with checkpoint():
             if trial is None:
                 trial = {**row, "trace": [], "route_correct": None,
-                         "stages": {slot: [] for slot in WORKFLOW_STAGES[case["workflow"]]}}
+                         "stages": {slot: [] for slot in stage_slots(case, conditions[row["condition"]])}}
                 results.append(trial)
             trial["status"] = "in_progress"
             trial.pop("error", None)
         started = perf_counter()
         outcome = run_case(case, conditions[row["condition"]], cards, complete,
-                           stages=trial["stages"], checkpoint=checkpoint)
+                           stages=trial["stages"], checkpoint=checkpoint, seed=row.get("event_seed"))
         with checkpoint():
             trial.update(outcome)
             trial["candidate_seconds"] = trial.get("candidate_seconds", 0) + (perf_counter() - started)
             if trial["status"] == "completed":
                 seconds = [attempts[-1]["seconds"] for attempts in trial["stages"].values()]
                 trial["critical_path_call_seconds"] = (
-                    max(seconds[:2]) + seconds[2] if case["workflow"] == "parallel" else sum(seconds)
+                    max(seconds[:2]) + sum(seconds[2:]) if "worker_1" in trial["stages"] else sum(seconds)
                 )
         if trial["status"] == "request_error":
             return results
@@ -482,7 +580,9 @@ def evaluate(plan, cases, cards, complete, judge, *, results=None, checkpoint=nu
     return results
 
 
-def request_settings(max_tokens):
+def request_settings(max_tokens, spec=None):
+    if spec and spec.startswith("llama.cpp:"):
+        return {"output_token_limit": max_tokens, **local_settings()}
     return {"output_token_limit": max_tokens, "timeout_seconds": REQUEST_TIMEOUT_SECONDS,
             "anthropic_api_version": ANTHROPIC_API_VERSION}
 
@@ -507,10 +607,13 @@ def finalize_run(run):
         contrasts=contrasts,
         resources={"candidate": attempt_totals(candidate_attempts), "judge": attempt_totals(judge_attempts)},
     )
-    if run["plan"]["design"] == PILOT_DESIGN:
+    if run["plan"]["design"] == "receiver":
+        run["receiver"] = receiver_summary(run["plan"], results)
+    if run["plan"]["design"] in FIXED_DESIGNS:
+        slots = run["plan"].get("stages_by_condition") or run["plan"]["stage_slots"]
         by_stage = {
-            stage: resolved_models([row["stages"][stage][-1] for row in results if row["stages"][stage]])
-            for stage in WORKFLOW_STAGES["context"]
+            stage: resolved_models([row["stages"][stage][-1] for row in results if row["stages"].get(stage)])
+            for stage in sorted({name for stages in slots.values() for name in stages})
         }
         mixed = [stage for stage, report in by_stage.items() if len(report["models"]) > 1]
         unresolved = [stage for stage, report in by_stage.items()
@@ -523,7 +626,9 @@ def finalize_run(run):
         }
         if not fixed and run.get("model") != "scripted":
             for contrast in contrasts:
-                contrast["paired_variant_success"]["family_interval"] = None
+                estimate = contrast["paired_variant_success"]
+                if "family_interval" in estimate:
+                    estimate["family_interval"] = None
 
 
 def load_run(path):
@@ -534,7 +639,9 @@ def load_run(path):
 
 
 def grade_run(run, judge_spec, max_tokens, checkpoint, *, scripted=False):
-    settings = request_settings(max_tokens)
+    if run["plan"]["design"] in CODE_ONLY:
+        raise ValueError("Receiver and support studies use deterministic scoring only.")
+    settings = request_settings(max_tokens, judge_spec)
     if run["judge"] is not None and (
         run["judge"] != judge_spec or run["judge_request_settings"] != settings
     ):
@@ -552,8 +659,12 @@ def main():
         sub = commands.add_parser(command)
         sub.add_argument("--design", default="quick",
                          choices=("quick", "focal", "screen", *DESIGN_CASE_FILES))
+        sub.add_argument("--include-unknown", action="store_true",
+                         help="Append matched explicit unknowns after the receiver calibration.")
         sub.add_argument("--comparison", help="Select a contrast type, such as primary or stage_assignment.")
         sub.add_argument("--pair", nargs=2, metavar=("FIRST", "SECOND"))
+        sub.add_argument("--workflow", action="append", choices=tuple(PATTERNS),
+                         help="Select one or more patterns in the orchestration design.")
         sub.add_argument("--case", action="append", help="Select one case. Repeat to select multiple.")
         sub.add_argument("--split", help="Select a case split. Defaults to the design's development split.")
         sub.add_argument("--case-file", type=Path, help="Use a versioned local workflow case fixture.")
@@ -563,6 +674,9 @@ def main():
             sub.add_argument("--output", type=Path, required=command == "run")
         if command == "run":
             sub.add_argument("--model", required=True)
+            sub.add_argument("--final-model", help="Pin a separate receiver in orchestration, support or context-pilot.")
+            sub.add_argument("--final-max-output-tokens", type=int,
+                             help="Use a separate receiver output cap in the fixed-final-agent studies.")
             sub.add_argument("--judge", help="Optional second model for rubric scoring.")
             sub.add_argument("--max-output-tokens", type=int, default=DEFAULT_OUTPUT_TOKENS)
             sub.add_argument("--judge-max-output-tokens", type=int, default=DEFAULT_OUTPUT_TOKENS)
@@ -597,26 +711,37 @@ def main():
 
         cases, cards, conditions, pair, fingerprints = study_inputs(args)
         plan = make_plan(cases, conditions, args)
-        if args.design != "screen":
+        if args.design not in ("screen", "receiver"):
             plan["focal_pair"] = pair
-        if args.design == PILOT_DESIGN:
+        if args.design in FIXED_DESIGNS:
             plan.update(input_sha256=fingerprints, source_sha256=source_hashes)
         if args.command == "plan":
             print(json.dumps(plan, indent=2))
             return
         demo = args.command == "demo"
-        pilot_demo = demo and args.design == PILOT_DESIGN
+        pilot_demo = demo and args.design in FIXED_DESIGNS
+        if not demo and args.design in CODE_ONLY and args.judge:
+            raise ValueError("Receiver and support studies use deterministic scoring only.")
+        separate_receiver = not demo and (args.final_model is not None or args.final_max_output_tokens is not None)
+        if separate_receiver and args.design not in (PILOT_DESIGN, "orchestration", "support"):
+            raise ValueError("Separate receiver settings require context-pilot, orchestration or support.")
         max_tokens = DEFAULT_OUTPUT_TOKENS if demo else args.max_output_tokens
         definition = {
             "version": RUN_VERSION, "purpose": "scripted verification" if demo else "model evaluation",
             "source_sha256": source_hashes, "model": "scripted" if demo else args.model,
-            "input_sha256": fingerprints, "plan": plan, "request_settings": request_settings(max_tokens),
+            "input_sha256": fingerprints, "plan": plan, "request_settings": request_settings(max_tokens, getattr(args, "model", None)),
             "case_references": cases,
         }
+        if separate_receiver:
+            final_model = args.final_model or args.model
+            final_tokens = max_tokens if args.final_max_output_tokens is None else args.final_max_output_tokens
+            definition["final_model"] = final_model
+            definition["final_request_settings"] = request_settings(final_tokens, final_model)
         with locked_artifact(args.output):
             if not demo and args.resume:
                 run = load_run(args.output)
-                if any(run.get(key) != value for key, value in definition.items()):
+                if (run.get("final_model") != definition.get("final_model")
+                        or any(run.get(key) != value for key, value in definition.items())):
                     raise ValueError("Resume with the original code, cases, plan, model, and request limit.")
             else:
                 if args.output is not None and (args.output.exists() or args.output.is_symlink()):
@@ -625,12 +750,24 @@ def main():
                        "judge": None, "results": []}
             checkpoint = checkpointer(args.output, run)
             if demo:
-                complete = reference_responder(cases) if pilot_demo else scripted_reply
+                if args.design == "support":
+                    complete = support_reference
+                elif args.design == "orchestration":
+                    complete = workflow_reference(cases)
+                else:
+                    complete = reference_responder(cases) if pilot_demo else scripted_reply
             else:
                 complete = make_client(args.model, max_tokens=max_tokens)
+                if separate_receiver:
+                    builder = complete
+                    receiver = make_client(final_model, max_tokens=final_tokens)
+
+                    def complete(request, properties):
+                        client = receiver if request["stage"] == "final" else builder
+                        return client(request, properties)
             with checkpoint():
                 run["status"] = "in_progress"
-                for key in ("summary", "paired", "contrasts", "resources"):
+                for key in ("summary", "paired", "contrasts", "resources", "receiver", "model_check"):
                     run.pop(key, None)
             try:
                 results = evaluate(plan, cases, cards, complete, None, results=run["results"], checkpoint=checkpoint)
@@ -644,7 +781,8 @@ def main():
                     check = "objective" if pilot_demo else "grade"
                     if len(results) != len(plan["trials"]) or any(
                         row["status"] != "completed" or check not in row
-                        or (pilot_demo and not (row["objective"]["passed"] and row["packet_decision"]["passed"]))
+                        or (pilot_demo and not row["objective"]["passed"])
+                        or (pilot_demo and args.design != "support" and not row["packet_decision"]["passed"])
                         for row in results
                     ):
                         raise ValueError("A scripted trajectory or scoring check failed.")
@@ -654,7 +792,8 @@ def main():
         if interrupted:
             parser.exit(2, f"Workflow evaluation interrupted. Saved attempted trials to {args.output}. {interrupted}\n")
         if demo:
-            workflow_count = len(set(plan["cases"].values()))
+            workflow_count = (len({arm["pattern"] for arm in plan["conditions"]})
+                              if args.design == "orchestration" else len(set(plan["cases"].values())))
             print(f"Verified {len(results)} scripted trajectories across {workflow_count} workflow types.")
         else:
             summary = {"status": run["status"], "purpose": run["purpose"],
@@ -662,7 +801,13 @@ def main():
                        "paired": run["paired"], "contrast_count": len(run["contrasts"])}
             if "model_check" in run:
                 summary["model_check"] = run["model_check"]
-            if plan.get("primary_endpoint"):
+            if "receiver" in run:
+                summary["receiver"] = run["receiver"]
+            if args.design == "orchestration":
+                summary["primary_by_workflow"] = {
+                    c["pattern"]: c["paired_variant_success"] for c in run["contrasts"] if c.get("primary")
+                }
+            elif plan.get("primary_endpoint"):
                 primary = next((contrast for contrast in run["contrasts"] if contrast.get("primary")), None)
                 if primary:
                     summary["primary_contrast"] = primary

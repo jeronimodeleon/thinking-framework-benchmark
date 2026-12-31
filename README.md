@@ -2,7 +2,73 @@
 
 This benchmark evaluates assignments of human reasoning guides to fixed stages of small LLM workflows. Each condition starts from the same case and evidence, with a fixed workflow and scoring rule. The support desk track also evaluates choices in a stateful simulator.
 
-The 12 framework cards use draft definitions from the project discussion. Review them against the book before making book-specific claims.
+The library contains 12 draft thinking frameworks and a thirteenth card based on Richards J. Heuer, Jr.’s Analysis of Competing Hypotheses (ACH). Generic guidance is a separate active control. Review the original cards against the book before making book-specific claims.
+
+## Compare workflows with a fixed final agent
+
+Run from the repository root with Python 3.10 or later. Start with the receiver check, then compare guide assignments within each workflow. These commands use the Python standard library and scripted responses. They make no provider calls.
+
+```sh
+python3 -m unittest
+python3 workflow_eval.py demo --design receiver --output receiver-demo.json
+python3 workflow_eval.py plan --design orchestration > orchestration-plan.json
+python3 workflow_eval.py demo --design orchestration
+python3 workflow_eval.py demo --design support
+```
+
+| Design | What changes | One repeat |
+| --- | --- | ---: |
+| `receiver` | Four controlled handoffs per family go directly to the final agent | 40 calls |
+| `orchestration` | Ten paired families cross four patterns and three guide assignments | 240 trajectories, 840 calls |
+| `support` | A tool choice and interpretation precede a fixed service intervention agent | 32 trajectories, 96 calls |
+
+**Receiver calibration.** Use the same final model, generation settings and token cap in each comparison. A family passes when all four inputs yield the required decision and finding set. They contain a complete reference, a changed controlling value, an omitted prerequisite and an omitted irrelevant detail. Inspect `receiver.by_input`, `receiver.with_complete`, `receiver.both_deletions` and `receiver.all_four`. Select a family with `--case pilot-quote-delegation`. Add `--include-unknown` to append one extra call per family with the omitted field labeled unknown. It leaves the original four-input score unchanged. [Local model results](knowledge/orchestration.md#local-receiver-observations) · [Case controls](data/handoff_probes.json)
+
+**Orchestration.** Every pattern compares generic → generic, first principles → inversion, and first principles → sensitivity analysis. The final model sees the same task, generic guide, schema and only the packet supplied by the previous stage. Select a subset with repeated `--workflow` flags. Use `--comparison primary` for just the first two assignments. Use `--pair ach bayesian_updating` to compare a custom pair with generic → generic.
+
+| Pattern | Upstream roles | Calls per trajectory including final |
+| --- | --- | ---: |
+| `sequence` | Extract then verify against the same records | 3 |
+| `handoff` | Route one unresolved field to a specialist who combines its record with the handoff | 3 |
+| `parallel` | Two concurrent readers examine separate sources. A reconciler receives their combined claims | 4 |
+| `review` | Draft, critique, then revise using a generic revision guide | 4 |
+
+**Stateful support.** The first agent chooses one timed tool. The second interprets the observation for a generic final agent. Cross ACH at investigation with Bayesian updating at interpretation, each against generic guidance. Report service deadlines and staffing violations separately from the policy cases. The older multi-turn simulator remains available through `benchmark.py`.
+
+### Run with a model
+
+For hosted models, set the provider key in the environment and replace each placeholder with a pinned structured-output model ID. One provider may fill both roles. For example, a short sales preflight compares two specialist-routing conditions on two variants in 12 candidate calls.
+
+```sh
+python3 workflow_eval.py run --design receiver --model "openai:FINAL_ID" \
+  --max-output-tokens 512 --output receiver.json
+python3 workflow_eval.py run --design orchestration --workflow handoff --comparison primary \
+  --case pilot-quote-delegation-within-cap --case pilot-quote-delegation-rate-unrecorded \
+  --model "anthropic:BUILDER_ID" --final-model "openai:FINAL_ID" \
+  --max-output-tokens 1200 --final-max-output-tokens 512 --output sales.json
+python3 workflow_eval.py run --design support --case desk-03a --case desk-03b \
+  --model "anthropic:BUILDER_ID" --final-model "openai:FINAL_ID" \
+  --max-output-tokens 1200 --final-max-output-tokens 512 --output desk.json
+```
+
+Omitting `--final-model` uses `--model` throughout. The receiver inherits the builder limit unless `--final-max-output-tokens` is supplied. This lets the builders use 1,200 tokens while keeping the calibrated receiver at 512. Check upstream output validity before scaling. Recalibrate the receiver if you change its limit. Each fresh run needs a new output path. Repeat the same command with `--resume` to recover after a request failure. The receiver and support studies use deterministic scoring. Orchestration accepts an optional `--judge`. See [scoring, costs and interpretation](knowledge/orchestration.md).
+
+### Reproduce the local receiver check
+
+Run [llama.cpp b13368](https://github.com/ggml-org/llama.cpp/releases/tag/b13368) with the [pinned Qwen3-4B-Instruct-2507 Q4_K_M file](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf). The weight SHA-256 is `3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597`. The runtime and model weights are external dependencies.
+
+```sh
+llama-server --model /path/to/model.gguf --host 127.0.0.1 --port 18764 \
+  --alias qwen3-4b-instruct-2507-q4km --threads 4 --threads-batch 4 \
+  --n-gpu-layers 0 --ctx-size 4096 --parallel 1 --no-webui --reasoning off
+```
+
+In another terminal, run the following command from this checkout. The client uses loopback, temperature zero and sampling seed 2026. `LLAMA_CPP_PORT` defaults to 18764. The alias returned by the server must match the requested name. Verify the weights separately.
+
+```sh
+python3 workflow_eval.py run --design receiver --model llama.cpp:qwen3-4b-instruct-2507-q4km \
+  --seed 2026 --max-output-tokens 512 --output receiver-4b.json
+```
 
 ## Run the workflow benchmark
 
@@ -31,7 +97,7 @@ python3 workflow_eval.py run --case bookstore-idea \
   --output results.json
 ```
 
-Use `--case` more than once to select several cases. The quick, focal, and screen designs default to the `development` split. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 49-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
+Use `--case` more than once to select several cases. The quick, focal, and screen designs default to the `development` split. Both `--model` and `--judge` accept either provider. The deterministic checks run with or without `--judge`. Use `--pair bayesian_updating reversibility` to change the focal pair, `--design focal` to include repeated and joint presentation, or `--design screen` to use the 55-condition framework screen. The `plan` command shows planned calls and contrasts before a live run.
 
 Closed cases score the structured decision, required citation IDs, and citation access in code. The optional judge receives the final response and fixed reference evidence. Its request leaves out condition, candidate model, and trace metadata. Candidate attempts are saved before grading starts. Repeat a `run` command with `--resume` after an interruption. Use `grade` to score saved candidates separately. [Evaluation playbook](knowledge/evaluation.md)
 

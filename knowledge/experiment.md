@@ -4,7 +4,7 @@ title: Experiment design
 description: Defines the matched conditions, primary comparisons, and run counts.
 status: draft
 tags: [experiment-design, framework-order, matched-cases]
-generated: { by: "codex/gpt-6", at: "2026-12-05T18:55:22Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-31T12:45:00Z" }
 sources:
   - id: runner-snapshot
     resource: /runner-snapshot.json
@@ -60,11 +60,15 @@ These counts use one repeat of each of the six local development cases. The opti
 | --- | --- | ---: | ---: | ---: |
 | Quick | One generic baseline, four single placements, and both stage assignments of the focal pair | 7 | 42 | 98 |
 | Focal | Quick with two same-card repeats and two joint display orders | 11 | 66 | 154 |
-| Screen | One generic baseline, twenty-four single placements, and both stage assignments for twelve selected pairs | 49 | 294 | 686 |
+| Screen | One generic baseline, twenty-six single placements, and both stage assignments for fourteen selected pairs | 55 | 330 | 770 |
 
 The optional research split has two variants of one case family. Its full focal plan has 22 trajectories and 66 candidate calls at one repeat. Selecting `--comparison stage_assignment` schedules both orders on both variants for four trajectories and 12 candidate calls. Select `pair_gain` or use the full focal plan for claims against the active generic and single-placement controls.[^runner-snapshot]
 
 The support desk is a separate runnable track. Its eight cases form four base groups and its focal pair is Bayesian updating and reversibility. The focal simulator plan has 88 trajectories at one repeat.[^runner-snapshot]
+
+## Fixed-receiver orchestration studies
+
+The [matched orchestration protocol](orchestration.md) uses 40 controlled receiver calls, 240 trajectories over four patterns on the same ten families, and 32 separate stateful trajectories. It keeps the final guide generic. The original quick, focal and screen designs retain their existing stage assignments.
 
 ## Context-building study
 

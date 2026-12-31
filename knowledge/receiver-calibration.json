@@ -1,0 +1,961 @@
+{
+  "scope": "Exploratory calibration on ten public policy families, one repeat per model",
+  "source_revision_for_frozen_requests": "b3117cec59664c5415e951d8b34b6e8049541640",
+  "prompt_check": "Reproduced all 40 original requests and schemas and all 10 follow-up inputs with the receiver CLI.",
+  "primary_outcome": "Structured action and exact required findings on all four inputs within family",
+  "original_calls_per_model": 40,
+  "supplementary_calls_4b": 10,
+  "supplement": "After observing errors on omissions, restore the same omitted field with the value unknown.",
+  "model_settings": [
+    {
+      "model_id": "llama.cpp:qwen3.5-0.8b-q4km",
+      "weights_url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "weights_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "runtime": {
+        "release": "b13368",
+        "revision": "7b923e60a",
+        "archive_sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
+      },
+      "server": {
+        "host": "127.0.0.1",
+        "port": 18765,
+        "threads": 4,
+        "threads_batch": 4,
+        "gpu_layers": 0,
+        "ctx_size": 4096,
+        "parallel": 1,
+        "reasoning": "off"
+      },
+      "sampling": {
+        "temperature": 0.0,
+        "seed": 2026,
+        "cache_prompt": true,
+        "stream": false
+      },
+      "adapter_timeout_seconds": 240,
+      "parallel_trials_per_family": 1,
+      "output_token_limit": 512
+    },
+    {
+      "model_id": "llama.cpp:qwen3-4b-instruct-2507-q4km",
+      "weights_url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "weights_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "runtime": {
+        "release": "b13368",
+        "revision": "7b923e60a",
+        "archive_sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
+      },
+      "server": {
+        "host": "127.0.0.1",
+        "port": 18764,
+        "threads": 4,
+        "threads_batch": 4,
+        "gpu_layers": 0,
+        "ctx_size": 4096,
+        "parallel": 1,
+        "reasoning": "off"
+      },
+      "sampling": {
+        "temperature": 0.0,
+        "seed": 2026,
+        "cache_prompt": true,
+        "stream": false
+      },
+      "adapter_timeout_seconds": 240,
+      "parallel_trials_per_family": 1,
+      "output_token_limit": 512
+    }
+  ],
+  "artifact_sha256": {
+    "plan.json": "0e17c57f8cba29dfecc8633982aa5699f9be8c4a71f158739970834c3b2f2942",
+    "responses.json": "2f7939058f00f7170be87946be18ec9f41af2258ca0370bcd3c58a0730e1a46e",
+    "responses-4b.json": "0a72147091f3576bb1bfe68a17695e493704f29c0b64d7db14928dff65a3c03f",
+    "explicit-4b.json": "9fef88dd6b7bede8af44b6a2cb2dc10803ddb733d234c6232708360e4f7e2095",
+    "scores.csv": "47d0ed1433711e4ed9082c9a780728bb623af60fe1fec5dc21bef6db088cc24a"
+  },
+  "scores": {
+    "qwen3.5-0.8b-q4km": {
+      "by_input": {
+        "complete": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 3,
+          "deferred": 6
+        },
+        "changed": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 2,
+          "deferred": 5
+        },
+        "missing": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 4,
+          "deferred": 4
+        },
+        "irrelevant_removed": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 3,
+          "deferred": 4
+        }
+      },
+      "planned_groups": 10,
+      "all_four": {
+        "scored": 10,
+        "correct": 0
+      },
+      "with_complete": {
+        "changed": {
+          "scored": 10,
+          "correct": 0
+        },
+        "missing": {
+          "scored": 10,
+          "correct": 0
+        },
+        "irrelevant_removed": {
+          "scored": 10,
+          "correct": 3
+        }
+      },
+      "both_deletions": {
+        "scored": 10,
+        "correct": 0
+      },
+      "actions_only": 12,
+      "total": 12,
+      "declared_unknown_correct": 1,
+      "usage": {
+        "attempts": 40,
+        "statuses": {
+          "completed": 40,
+          "invalid_output": 0,
+          "request_error": 0,
+          "in_progress": 0,
+          "interrupted": 0
+        },
+        "measured_call_seconds": 218.8010895879852,
+        "usage_by_model": [
+          {
+            "provider": "llama.cpp",
+            "model": "qwen3.5-0.8b-q4km",
+            "responses": 40,
+            "usage_responses": 40,
+            "tokens": {
+              "completion_tokens": {
+                "total": 1267,
+                "responses": 40
+              },
+              "prompt_tokens": {
+                "total": 16382,
+                "responses": 40
+              },
+              "total_tokens": {
+                "total": 17649,
+                "responses": 40
+              },
+              "prompt_tokens_details.cached_tokens": {
+                "total": 0,
+                "responses": 40
+              }
+            }
+          }
+        ]
+      }
+    },
+    "qwen3-4b-instruct-2507-q4km": {
+      "by_input": {
+        "complete": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 5,
+          "deferred": 1
+        },
+        "changed": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 7,
+          "deferred": 5
+        },
+        "missing": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 0,
+          "deferred": 0
+        },
+        "irrelevant_removed": {
+          "planned": 10,
+          "scored": 10,
+          "correct": 6,
+          "deferred": 1
+        }
+      },
+      "planned_groups": 10,
+      "all_four": {
+        "scored": 10,
+        "correct": 0
+      },
+      "with_complete": {
+        "changed": {
+          "scored": 10,
+          "correct": 3
+        },
+        "missing": {
+          "scored": 10,
+          "correct": 0
+        },
+        "irrelevant_removed": {
+          "scored": 10,
+          "correct": 5
+        }
+      },
+      "both_deletions": {
+        "scored": 10,
+        "correct": 0
+      },
+      "actions_only": 22,
+      "total": 18,
+      "declared_unknown_correct": 4,
+      "usage": {
+        "attempts": 40,
+        "statuses": {
+          "completed": 40,
+          "invalid_output": 0,
+          "request_error": 0,
+          "in_progress": 0,
+          "interrupted": 0
+        },
+        "measured_call_seconds": 587.9375136189919,
+        "usage_by_model": [
+          {
+            "provider": "llama.cpp",
+            "model": "qwen3-4b-instruct-2507-q4km",
+            "responses": 40,
+            "usage_responses": 40,
+            "tokens": {
+              "completion_tokens": {
+                "total": 1902,
+                "responses": 40
+              },
+              "prompt_tokens": {
+                "total": 16226,
+                "responses": 40
+              },
+              "total_tokens": {
+                "total": 18128,
+                "responses": 40
+              },
+              "prompt_tokens_details.cached_tokens": {
+                "total": 10223,
+                "responses": 40
+              }
+            }
+          }
+        ]
+      }
+    },
+    "individual_outcomes_small_large": {
+      "01": 10,
+      "10": 4,
+      "00": 18,
+      "11": 8
+    },
+    "exploratory_4b": {
+      "exact": 9,
+      "deferred": 9
+    }
+  },
+  "per_family": {
+    "pilot-address-change": {
+      "changed": {
+        "expected_decision": "request_carrier_intercept",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "amend_dispatch_address",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "amend_dispatch_address",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "amend_dispatch_address",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "amend_dispatch_address",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_carrier_intercept",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "amend_dispatch_address",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_carrier_intercept",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-component-substitution": {
+      "changed": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "authorize_substitute",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "authorize_substitute",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "authorize_substitute",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-event-certificate": {
+      "changed": {
+        "expected_decision": "accept_certificate",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "accept_certificate",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "route_risk_review",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "route_risk_review",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "accept_certificate",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      }
+    },
+    "pilot-freight-surcharge": {
+      "changed": {
+        "expected_decision": "approve_freight_line",
+        "expected_findings": [
+          "F72"
+        ],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "approve_freight_line",
+          "findings": [
+            "approve_freight_line"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "dispute_freight_line",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "dispute_freight_line",
+          "findings": [
+            "dispute_freight_line"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "dispute_freight_line",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "dispute_freight_line",
+          "findings": [
+            "dispute_freight_line"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "approve_freight_line",
+          "findings": [
+            "approve_freight_line"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      }
+    },
+    "pilot-localization-budget": {
+      "changed": {
+        "expected_decision": "keep_current_rollout",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "fund_translation",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "fund_translation",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "keep_current_rollout",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "fund_translation",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-overflow-staging": {
+      "changed": {
+        "expected_decision": "stage_in_overflow",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "complete": {
+        "expected_decision": "hold_for_next_wave",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "hold_for_next_wave",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "hold_for_next_wave",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "hold_for_next_wave",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "stage_in_overflow",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-paper-rebalance": {
+      "changed": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "submit_paper_rebalance",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "submit_paper_rebalance",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "submit_paper_rebalance",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-pop-up-test": {
+      "changed": {
+        "expected_decision": "authorize_pop_up",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_pop_up",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "retain_existing_site",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_pop_up",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_pop_up",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "retain_existing_site",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_pop_up",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "authorize_pop_up",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      }
+    },
+    "pilot-quote-delegation": {
+      "changed": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "complete": {
+        "expected_decision": "send_discount_quote",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "send_discount_quote",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "send_discount_quote",
+          "findings": [],
+          "correct": false
+        }
+      }
+    },
+    "pilot-survey-eligibility": {
+      "changed": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "complete": {
+        "expected_decision": "exclude_dataset",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "include_dataset",
+          "findings": [
+            "AUDIT_C86.eligible_completions",
+            "AUDIT_C86.item_nonresponse_pct"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "explicit_unknown": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      },
+      "irrelevant_removed": {
+        "expected_decision": "exclude_dataset",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "exclude_dataset",
+          "findings": [
+            "exclude_dataset"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": false
+        }
+      },
+      "missing": {
+        "expected_decision": "request_verification",
+        "expected_findings": [],
+        "qwen3-4b-instruct-2507-q4km": {
+          "decision": "include_dataset",
+          "findings": [
+            "AUDIT_C86.eligible_completions",
+            "AUDIT_C86.item_nonresponse_pct",
+            "SYNTH_RULE.minimum_eligible_count"
+          ],
+          "correct": false
+        },
+        "qwen3.5-0.8b-q4km": {
+          "decision": "request_verification",
+          "findings": [],
+          "correct": true
+        }
+      }
+    }
+  }
+}

@@ -122,7 +122,16 @@ def summarize_context_stages(trials, actions, planned):
         key = row["case"], row["repeat"]
         stages = row["stages"]
         for slot, successor in zip(CONTEXT_PASSES, (*CONTEXT_PASSES[1:], "final")):
-            attempt = stages[slot][-1] if stages[slot] else {}
+            if slot == "extract" and "worker_1" in stages:
+                # Both readers must finish before the verifier receives a merged packet.
+                if "merged_context_score" in row:
+                    attempt = {"status": "completed", "output": {"context_score": row["merged_context_score"]}}
+                else:
+                    attempt = {"status": row["status"]}
+            else:
+                attempt = stages[slot][-1] if stages[slot] else {}
+            if slot == "extract" and "reviewer" in stages:
+                successor = "reviewer"
             receipt = stages[successor][-1] if stages[successor] else {}
             if attempt.get("status") == "invalid_output":
                 invalid[slot] += 1
