@@ -4,11 +4,14 @@ title: Benchmark methodology audit
 description: Compares the runnable benchmark with published evaluation methods and defines the checks for a live study.
 status: draft
 tags: [benchmark, research-methods, judge-calibration, reproducibility]
-generated: { by: "codex/gpt-6", at: "2026-12-02T06:46:38Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-05T17:58:24Z" }
 sources:
   - id: runner
-    resource: Local review of workflow_eval.py model_api.py and data/workflow_cases.json and scripted checks on 2026-12-02
-    title: Workflow runner implementation and offline audit
+    resource: Benchmark project workflow_eval.py workflow_analysis.py model_api.py data/workflow_cases.json and test_workflow_eval.py
+    title: Workflow implementation and verification tests
+  - id: initial-audit
+    resource: https://github.com/jeronimodeleon/thinking-framework-benchmark/tree/0dcb4bee5756dd8f823a6d65502b48844222a121
+    title: Benchmark revision used for the independent reviews
   - id: runner-snapshot
     resource: /runner-snapshot.json
     title: Recorded workflow and support desk verification
@@ -22,8 +25,8 @@ sources:
     resource: https://developers.openai.com/blog/eval-skills
     title: Testing Agent Skills Systematically with Evals
   - id: skillsbench
-    resource: https://arxiv.org/html/2602.12670
-    title: SkillsBench
+    resource: https://arxiv.org/abs/2602.12670v4
+    title: SkillsBench v4
   - id: agents-that-matter
     resource: https://arxiv.org/abs/2407.01502
     title: AI Agents That Matter
@@ -42,6 +45,18 @@ sources:
   - id: paired-eval
     resource: https://aclanthology.org/P18-1128/
     title: The Hitchhiker’s Guide to Testing Statistical Significance in NLP
+  - id: paired-estimates
+    resource: https://arxiv.org/abs/2411.00640
+    title: Adding Error Bars to Eval
+  - id: citation-quality
+    resource: https://arxiv.org/abs/2305.14627
+    title: Enabling Large Language Models to Generate Text with Citations
+  - id: skill-utility
+    resource: https://arxiv.org/html/2610.08875v2#S3.SS6
+    title: An Empirical Study of Agent Skills' Downstream Utility
+  - id: guide-wording
+    resource: https://arxiv.org/abs/2310.11324v2
+    title: Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design
   - id: sample-size
     resource: https://doi.org/10.1525/collabra.33267
     title: Sample Size Justification
@@ -50,45 +65,46 @@ sources:
     title: Preregistration guidance
 ---
 
-The current harness supports a controlled development pilot. It runs the same case under every assigned guide condition and records decisions made across distinct model calls. The five workflow cases share four base situations if the two supplier variants are treated as one family. The support desk has four base families of its own. Both suites can test the harness. A comparative study needs independently authored held-out cases and evidence that its graders measure the intended outcomes.[^runner][^runner-snapshot][^agents-that-matter]
+Four independent AI research reviews examined experimental design, measurement, reproducibility, and related work at revision `0dcb4be`. The protocol and runner revisions below address findings that could be verified with repo-local fixtures. The current development suite has six cases in four families. Five closed cases in three families support an objective endpoint. The separate support desk has four development families.[^initial-audit][^runner][^runner-snapshot]
 
-## Verified in the runnable benchmark
+## Findings and implementation
 
-| Practice | What the offline audit found |
+| Review | Evidence and disposition |
 | --- | --- |
-| Matched cases and calls | Quick, focal, and screen executed 35, 55, and 245 scripted trajectories with 84, 132, and 588 candidate calls. Every case received every planned condition. With scripted replies fixed, the bookstore prompts matched across focal conditions after the assigned guides were removed. |
-| Active control and ordering | Focal includes all nine combinations of generic guidance and the two cards in the early and final positions, plus both display orders of the cards up front. The order contrast tests which framework goes in which stage of this workflow. |
-| Task outcome and process | The support desk scores final service and staffing state in code. The workflow runner records routes, stage outputs, and evidence IDs. Its only deterministic business criterion is the specialist choice. Other workflow criteria use an optional rubric judge. |
-| Blinded grading inputs | The workflow judge receives the task, case evidence, rubric, and one final answer. Condition, model identity, and traces are absent from the request. The answer can still reveal clues about the candidate or treatment. |
-| Reproducible plans | The workflow JSON records the shuffled trial plan and data hashes. The seed controls the run order. The client uses provider generation defaults and a 1,200-token output limit. |
+| Experimental design | The previous summary covered a single pair even in the twelve-pair screen. The workflow runner now derives contrasts from the complete condition matrix. It estimates both directional interactions and, for focal runs, distinguishes stage assignment, joint display order, and comparisons of delivery policies. It uses matched case and repeat values followed by case-family averaging. [^initial-audit][^runner][^paired-eval][^paired-estimates] |
+| Measurement | A scripted wrong-route completion cited a certificate withheld from the executed trajectory. The previous runner recorded the routing error and accepted a full-credit injected rubric grade. Closed cases now check citation access, required IDs, and the structured decision in code. A certificate counterfactual tests approval as well as hold. [^initial-audit][^runner][^citation-quality][^checklist] |
+| Reproducibility | In the previous runner a provider transport error could prevent completed attempts from being written. The current CLI saves the attempted trials and planned coverage on a provider or judge request error. It records source and input hashes, the schedule, model specifiers, request settings, and candidate and judge latency. [^initial-audit][^runner][^agents-that-matter] |
+| Related work | Cheng et al. compare flat, ordered, staged, and dependency-based delivery of fixed procedural skill sets. SkillsBench compares procedural guidance on matched tasks. The paper frames this study as an estimate of exchanging fixed human reasoning guides between prescribed workflow stages, with scope limited to the tested cards and workflows. [^skill-utility][^skillsbench] |
 
-Matched guidance comparisons appear in SkillsBench. Anthropic and OpenAI recommend grading the outcome and using traces to check how it was reached. The support desk's state-based checks and all-repeat success measure follow the approach used by τ-bench.[^runner][^runner-snapshot][^skillsbench][^anthropic][^skill-evals][^tau-bench]
+## Measurement and interpretation
 
-## Changes to make before relying on live scores
+The deterministic workflow endpoint requires the accepted decision, required citation IDs, and access to every cited record somewhere in the observed trajectory. This measures provenance of declared citations and structured decisions. The rubric assesses evidential support and open-ended quality. The support desk measures final service, staffing constraints, and all-repeat success from simulator state.[^runner][^citation-quality][^anthropic][^skill-evals][^tau-bench]
 
-1. **Test the graders with known answers.** The demo's scripted judge returns false for every criterion. It verifies that grading runs and returns the expected shape. For each case, write a passing reference, a plausible answer that fails a decisive requirement, and an alternative valid solution where applicable. Check that each rubric criterion follows from the task. For example, the investment case asks for a brief recommendation with evidence, while its rubric also expects an explanation that rules out both alternatives. Make that expectation explicit or narrow the rubric.[^runner][^anthropic][^openai]
-2. **Give closed decisions and evidence access checks in code.** In a scripted wrong-route run for `supplier-certificate`, the candidate saw S1 and S3, yet its final answer could cite S2. The judge saw S2 and the runner recorded only a routing failure. Add structured decision and evidence ID fields for closed tasks. Check the decision against acceptable outcomes and require cited IDs to be present in the trajectory's observed evidence. Use the rubric to assess whether the cited evidence really supports the claim and to grade open-ended work such as a bookstore pilot. Add an approval variant to the supplier cases so an agent that always holds cannot pass the outcome check.[^runner][^anthropic][^skill-evals][^checklist]
-3. **Calibrate the judge on development answers.** Have blinded reviewers label a small sample across workflows, answer quality, and the model configurations being compared. Have a second reviewer label a subset. Check per-criterion agreement and false positives and negatives, including confident wrong answers and equally correct answers of different lengths. Freeze the judge model, prompt, and rubric after calibration. Judge for usefulness, correctness, and groundedness. Use concrete behaviors such as a valid handoff or a change after new evidence to study framework use.[^openai][^evalgen][^mt-bench]
-4. **Record failures and budgets.** The workflow CLI averages grades on available matched pairs and an API transport error can abort a batch before JSON is written. In the pilot, run small case batches across all their planned conditions. Before a larger run, persist completed trials, fingerprint the code, prompts, and data, and record the candidate and judge configurations, attempts, token caps and usage, timestamps, and latency. Prespecify a bounded retry rule for provider errors and how unresolved infrastructure or judge errors affect coverage. Count invalid candidate outputs as failures on the task success endpoint. Report attempted, completed, graded, and matched counts. Use the same candidate call and output budgets within each model comparison.[^runner][^agents-that-matter][^anthropic]
+The active control is generic decision guidance. Stage assignment swaps the guides between roles. Joint display order permutes the same text within a stage. Delivery policy also changes final-stage access and, in parallel work, the number of guide presentations. A robustness study can repeat a selected pair with independently written, meaning-preserving text. An empty-guide comparison would estimate the contribution of supplied guidance relative to the same unguided workflow.[^runner][^skill-utility][^guide-wording]
 
-## Analyze and confirm
+## Development and confirmation
 
-- **Pilot a focal pair.** Run one case first to check the live request and grader, then use one pinned model across the five development cases. The focal plan has 55 trajectories and 132 candidate calls per repeat, with up to 55 judge calls. Fix the repeat count before the batch. Expand to the screen and model tiers after reviewing coverage, grader agreement, and ceiling or floor effects. Keep the evidence, actions, and outcomes repo-local. See the [run commands](evaluation.md).[^runner-snapshot][^anthropic][^skillsbench]
-- **State the contrast.** Use `A → B` minus `B → A` to measure the effect of stage assignment. Measure pair value against each matched single placement and against repeated single cards. The four-condition interaction `score(A → B) - score(A → G) - score(G → B) + score(G → G)` estimates gain beyond additive single-placement effects on the chosen score scale. Keep guide wording comparable in length and specificity, with methods that apply across cases. An effect applies to the tested card wording and workflow. For a broader claim about a framework, repeat a selected comparison with an independently written card that expresses the same method. See the [experiment design](experiment.md).[^runner][^skillsbench]
-- **Pair the uncertainty analysis by case family.** Match conditions on case, model configuration, and repeat. Average repeat differences within each case and combine related variants within their base family. Give families equal weight unless the study specifies a target task mix. Report the effect size, independent family count, and an interval that resamples whole families when there are enough families to support it. The workflow CLI currently shows four descriptive contrasts for its configured comparison pair. Use the raw trials for the full screen, repeat, and joint-presentation contrasts. For tasks with a pass threshold, report the success rate and the fraction passing all `k` attempts at a stated `k` when reliability matters.[^runner][^paired-eval][^sample-size][^tau-bench]
-- **Confirm once on fresh case families.** Reserve the holdout before tuning or choosing pairs. Keep variants together and add cases with different relevant facts, including examples where an expected route or decision flips and irrelevant names vary. Once the pilot is complete, record the selected pair, primary contrast and outcome, smallest worthwhile effect, sample size justification, fixed settings, and exclusion rules before opening the holdout. Report the broad screen as exploratory and account for multiplicity if making several confirmatory claims. Add new workflows and model configurations as the scope of the claim grows.[^agents-that-matter][^checklist][^sample-size][^prereg]
+- **Pilot one pair and one pinned model.** The focal plan has 66 trajectories and 154 candidate calls per repeat, with up to 66 judge calls. Use a single-case preflight to verify provider compatibility and test the rubric with a passing reference, a decisive near miss, and a valid alternative when applicable. Use the screen to select comparisons for confirmation. See the [run commands](evaluation.md).[^runner-snapshot][^anthropic][^skillsbench]
+- **Calibrate the judge on development answers.** Sample responses across conditions, workflows, model configurations, and answer lengths. Use condition-blind human criterion labels and independent duplicate labels on a subset. Examine per-criterion confusion counts and judge-minus-human differences in paired effects. Freeze the judge, prompt, rubric, and procedures before confirmation.[^openai][^evalgen][^mt-bench]
+- **Prespecify outcomes and failure handling.** The runner includes invalid candidate responses as objective failures. Report missing objective scores and rubric grades through each contrast's planned and matched counts. Before scaling, record effective model IDs, provider stop reasons, and candidate and judge usage where available. Prespecify the policy for transient provider errors and assess sensitivity to unresolved missing outcomes.[^runner][^agents-that-matter][^paired-estimates]
+- **Confirm on fresh case families.** Reserve whole families before tuning. Fix the primary contrast, endpoint, model configuration, minimum worthwhile effect, and repeat count. Use independent family variation to justify the confirmation sample, and report matched effects with uncertainty estimated over families. The four development families provide descriptive pilot estimates. Account for multiplicity when making multiple confirmatory claims.[^agents-that-matter][^sample-size][^prereg][^paired-eval]
 
-[^runner]: Audit of `workflow_eval.py`, `model_api.py`, and `data/workflow_cases.json` in the benchmark workspace on December 2, 2026.
+[^runner]: Workflow runner, estimator, fixtures, and regression tests.
+[^initial-audit]: [Benchmark revision reviewed](https://github.com/jeronimodeleon/thinking-framework-benchmark/tree/0dcb4bee5756dd8f823a6d65502b48844222a121).
 [^runner-snapshot]: [Runner snapshot](runner-snapshot.json).
 [^anthropic]: [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents).
 [^openai]: [Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices).
 [^skill-evals]: [Testing Agent Skills Systematically with Evals](https://developers.openai.com/blog/eval-skills).
-[^skillsbench]: [SkillsBench](https://arxiv.org/html/2602.12670).
+[^skillsbench]: [SkillsBench v4](https://arxiv.org/abs/2602.12670v4).
 [^agents-that-matter]: [AI Agents That Matter](https://arxiv.org/abs/2407.01502).
 [^checklist]: [CheckList](https://aclanthology.org/2020.acl-main.442/).
 [^tau-bench]: [τ-bench](https://arxiv.org/abs/2406.12045).
 [^evalgen]: [Who Validates the Validators?](https://arxiv.org/abs/2404.12272).
 [^mt-bench]: [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685).
 [^paired-eval]: [The Hitchhiker’s Guide to Testing Statistical Significance in NLP](https://aclanthology.org/P18-1128/).
+[^paired-estimates]: [Adding Error Bars to Eval](https://arxiv.org/abs/2411.00640).
+[^citation-quality]: [Enabling Large Language Models to Generate Text with Citations](https://arxiv.org/abs/2305.14627).
+[^skill-utility]: [An Empirical Study of Agent Skills' Downstream Utility, v2](https://arxiv.org/html/2610.08875v2#S3.SS6).
+[^guide-wording]: [Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design](https://arxiv.org/abs/2310.11324v2).
 [^sample-size]: [Sample Size Justification](https://doi.org/10.1525/collabra.33267).
 [^prereg]: [Center for Open Science preregistration guidance](https://www.cos.io/initiatives/prereg).

@@ -4,7 +4,7 @@ title: Benchmark overview
 description: Defines the research question, project constraints, and current implementation.
 status: draft
 tags: [benchmark, thinking-frameworks, agent-orchestration]
-generated: { by: "codex/gpt-6", at: "2026-12-01T15:02:44Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-31T12:45:00Z" }
 sources:
   - id: project-discussion
     resource: Author and assistant discussion about the Human Thinking Frameworks benchmark
@@ -23,13 +23,15 @@ Each condition receives the same case, evidence, workflow, and outcome criteria.
 
 ## Current implementation
 
-- `workflow_eval.py` runs five cases across four orchestrations. It supports one generic control and twelve draft framework cards. It records stage traces and can use an optional rubric judge.[^runner-snapshot]
+- `workflow_eval.py` runs six default development cases across four orchestrations and two research variants in an optional split. It supports one generic control and thirteen candidate framework cards. It grades closed decisions, evidence access, and eligible finding sets in code, records stage traces, and can use an optional rubric judge.[^runner-snapshot]
 - `benchmark.py` runs a separate support desk simulator with eight local cases and deterministic scoring of service and staffing outcomes.[^runner-snapshot]
-- The scripted workflow checks completed 35 quick, 55 focal, and 245 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
+- [Fixed-receiver studies](orchestration.md) repeat the same cases across four orchestration patterns, calibrate the final agent and evaluate tool choice in the timed support simulator.
+- [Model comparison](models.md) evaluates a lower-cost model and a flagship model on the same ten paired families. The expanded schedule includes thirteen assignments over one to three evidence passes.[^runner-snapshot]
+- The scripted workflow checks completed 42 quick, 66 focal, and 330 screen trajectories. The dataset for performance conclusions will come from model runs on a held-out suite. See [evaluation and reproducibility](evaluation.md).[^runner-snapshot]
 
 ## Proposed study expansion
 
-Build out ten business workflows that include customer service and sales. Add a compact model and a stronger model, then vary reasoning effort on the same stronger model where supported. Select and freeze the primary comparisons before evaluating a holdout. The [model comparison](models.md) and [paper plan](paper.md) record the proposed design and evidence needed for publication.[^project-discussion]
+Add independent confirmation families within each business domain. Compare candidate models under the same calibrated receiver, then vary reasoning effort within models that support it. Select and freeze the primary comparisons before evaluating a holdout. The [model comparison](models.md) and [paper plan](paper.md) record the proposed design and evidence needed for publication.[^project-discussion]
 
 [^project-discussion]: Benchmark requirements and decisions from the project discussion.
 [^book]: [Human Thinking Frameworks book listing](https://www.amazon.com/dp/B0GGGY9YZV).

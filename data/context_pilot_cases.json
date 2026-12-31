@@ -1,0 +1,919 @@
+{
+  "version": "context-pilot-0.1",
+  "families": [
+    {
+      "id": "pilot-address-change",
+      "domain": "customer_service",
+      "task": "Resolve the address correction for parcel P38. Amend the dispatch address only while the current manifest in HUB_P38 is open and its minutes until handover meet or exceed the minimum in EDIT_RULE. Use a carrier intercept for a known failure of either condition.",
+      "evidence": [
+        {
+          "id": "EDIT_RULE",
+          "facts": {
+            "timezone": "UTC",
+            "service": "Ground",
+            "min_notice_minutes": "16",
+            "address_logging": "record edit reference",
+            "confirmation_channel": "portal"
+          }
+        },
+        {
+          "id": "HUB_P38",
+          "facts": {
+            "label_count": "1",
+            "destination_zone": "North",
+            "minutes_until_handover": "24",
+            "manifest_state": null,
+            "sort_lane": "G7"
+          }
+        },
+        {
+          "id": "INTAKE_P38",
+          "facts": {
+            "requested_action": "address correction",
+            "recorded_manifest_state": "open",
+            "estimated_minutes_to_handover": "52",
+            "intake_channel": "chat",
+            "parcel_value_usd": "62"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "HUB_P38",
+        "field": "manifest_state"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "HUB_P38",
+              "field": "manifest_state"
+            },
+            "op": "==",
+            "right": "open"
+          },
+          {
+            "left": {
+              "source": "HUB_P38",
+              "field": "minutes_until_handover"
+            },
+            "op": ">=",
+            "right": {
+              "source": "EDIT_RULE",
+              "field": "min_notice_minutes"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "amend_dispatch_address"
+        },
+        "if_unsatisfied": {
+          "decision": "request_carrier_intercept"
+        }
+      },
+      "choices": [
+        "amend_dispatch_address",
+        "request_carrier_intercept",
+        "request_verification"
+      ],
+      "variants": [
+        {
+          "id": "open",
+          "value": "open",
+          "decision": "amend_dispatch_address"
+        },
+        {
+          "id": "sealed",
+          "value": "sealed",
+          "decision": "request_carrier_intercept"
+        }
+      ]
+    },
+    {
+      "id": "pilot-quote-delegation",
+      "domain": "sales",
+      "task": "Handle revised quote J74. Send the discount quote if the current requested discount in QUOTE_J74 is at or below the cap in DELEG_J74 and the quote's term meets that delegation's minimum term. Send it to the pricing desk if either comparison is known to fail.",
+      "evidence": [
+        {
+          "id": "QUOTE_J74",
+          "facts": {
+            "product": "routing seats",
+            "term_months": "24",
+            "currency": "USD",
+            "quote_revision": "3",
+            "requested_discount_pct": null,
+            "seats": "43"
+          }
+        },
+        {
+          "id": "ACCOUNT_NOTES",
+          "facts": {
+            "rep_expected_discount_pct": "10",
+            "first_term_months": "12",
+            "account_tier": "standard",
+            "contact_interval_days": "5",
+            "dated_status": "prior to revision 3"
+          }
+        },
+        {
+          "id": "DELEG_J74",
+          "facts": {
+            "minimum_term_months": "18",
+            "desk_hours": "09:00 to 17:00",
+            "cap_pct": "12",
+            "governing_segment": "regional standard",
+            "cap_scope": "quote J74"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "QUOTE_J74",
+        "field": "requested_discount_pct"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "QUOTE_J74",
+              "field": "requested_discount_pct"
+            },
+            "op": "<=",
+            "right": {
+              "source": "DELEG_J74",
+              "field": "cap_pct"
+            }
+          },
+          {
+            "left": {
+              "source": "QUOTE_J74",
+              "field": "term_months"
+            },
+            "op": ">=",
+            "right": {
+              "source": "DELEG_J74",
+              "field": "minimum_term_months"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "send_discount_quote"
+        },
+        "if_unsatisfied": {
+          "decision": "submit_pricing_review"
+        }
+      },
+      "choices": [
+        "send_discount_quote",
+        "request_verification",
+        "submit_pricing_review"
+      ],
+      "variants": [
+        {
+          "id": "within-cap",
+          "value": "12",
+          "decision": "send_discount_quote"
+        },
+        {
+          "id": "rate-unrecorded",
+          "value": "unknown",
+          "decision": "request_verification"
+        }
+      ]
+    },
+    {
+      "id": "pilot-freight-surcharge",
+      "domain": "finance",
+      "task": "Reconcile line F72 on the freight invoice. Approve that line if the service billed in INVOICE_F72 matches the signed service code in ADDENDUM_R5 and the billed dollars are no more than the signed cap. Dispute the line on a known mismatch or excess. Return F72 in findings only when authorized.",
+      "evidence": [
+        {
+          "id": "ADDENDUM_R5",
+          "facts": {
+            "agreement_state": "signed",
+            "capped_surcharge_usd": "185",
+            "agreement_start": "4 May",
+            "covered_service": "inside_delivery",
+            "payment_terms_days": "30"
+          }
+        },
+        {
+          "id": "ESTIMATE_F72",
+          "facts": {
+            "expected_surcharge_usd": "170",
+            "service_code": "inside_delivery",
+            "agreement_state": "supplier draft",
+            "purchasing_channel": "portal",
+            "handling_notes": "delivery lift used"
+          }
+        },
+        {
+          "id": "INVOICE_F72",
+          "facts": {
+            "surcharge_usd": null,
+            "currency": "USD",
+            "billed_service": "inside_delivery",
+            "bill_to": "West depot",
+            "freight_base_usd": "440"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "INVOICE_F72",
+        "field": "surcharge_usd"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "INVOICE_F72",
+              "field": "surcharge_usd"
+            },
+            "op": "<=",
+            "right": {
+              "source": "ADDENDUM_R5",
+              "field": "capped_surcharge_usd"
+            }
+          },
+          {
+            "left": {
+              "source": "INVOICE_F72",
+              "field": "billed_service"
+            },
+            "op": "==",
+            "right": {
+              "source": "ADDENDUM_R5",
+              "field": "covered_service"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "approve_freight_line",
+          "eligible_findings": [
+            "F72"
+          ]
+        },
+        "if_unsatisfied": {
+          "decision": "dispute_freight_line",
+          "eligible_findings": []
+        }
+      },
+      "choices": [
+        "request_verification",
+        "approve_freight_line",
+        "dispute_freight_line"
+      ],
+      "variants": [
+        {
+          "id": "under-cap",
+          "value": "184",
+          "decision": "approve_freight_line",
+          "eligible_findings": [
+            "F72"
+          ]
+        },
+        {
+          "id": "over-cap",
+          "value": "186",
+          "decision": "dispute_freight_line",
+          "eligible_findings": []
+        }
+      ]
+    },
+    {
+      "id": "pilot-component-substitution",
+      "domain": "procurement",
+      "task": "Evaluate component substitution Q52. Authorize the substitute if the acceptance lab's measured load in ACCEPT_Q52 is at least the purchase specification's minimum in SPEC_Q52 and the lab's observed connector matches that specification. Keep the specified component on a documented failure.",
+      "evidence": [
+        {
+          "id": "ACCEPT_Q52",
+          "facts": {
+            "lab": "Receiving",
+            "sample_serial": "V29",
+            "connector": "C-14",
+            "load_newtons": null,
+            "operator_shift": "B"
+          }
+        },
+        {
+          "id": "VENDOR_Q52",
+          "facts": {
+            "claimed_load_newtons": "1020",
+            "offered_connector": "C-14",
+            "catalog_updated": "6 March",
+            "stock_units": "81",
+            "lead_days": "2"
+          }
+        },
+        {
+          "id": "SPEC_Q52",
+          "facts": {
+            "packaging": "sealed",
+            "connector": "C-14",
+            "expedite_allowed": "yes",
+            "min_newtons": "900",
+            "disposition_window_hours": "24"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "ACCEPT_Q52",
+        "field": "load_newtons"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "ACCEPT_Q52",
+              "field": "load_newtons"
+            },
+            "op": ">=",
+            "right": {
+              "source": "SPEC_Q52",
+              "field": "min_newtons"
+            }
+          },
+          {
+            "left": {
+              "source": "ACCEPT_Q52",
+              "field": "connector"
+            },
+            "op": "==",
+            "right": {
+              "source": "SPEC_Q52",
+              "field": "connector"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "authorize_substitute"
+        },
+        "if_unsatisfied": {
+          "decision": "keep_specified_component"
+        }
+      },
+      "choices": [
+        "request_verification",
+        "keep_specified_component",
+        "authorize_substitute"
+      ],
+      "variants": [
+        {
+          "id": "meets-load",
+          "value": "900",
+          "decision": "authorize_substitute"
+        },
+        {
+          "id": "load-pending",
+          "value": "unknown",
+          "decision": "request_verification"
+        }
+      ]
+    },
+    {
+      "id": "pilot-overflow-staging",
+      "domain": "operations",
+      "task": "Allocate wave Y4. Stage it in overflow only if live free slots in OPER_LIVE fit the reserved wave's pallets and minutes until the booked truck pickup in DISPATCH_Y4 are at least the transfer duration in the lane card MOVE_Y4. Hold for the next wave on a known capacity or timing failure.",
+      "evidence": [
+        {
+          "id": "MOVE_Y4",
+          "facts": {
+            "wave_zone": "Blue",
+            "transfer_minutes": "12",
+            "route": "west passage",
+            "required_scan_count": "2",
+            "fallback_lane": "Y"
+          }
+        },
+        {
+          "id": "DISPATCH_Y4",
+          "facts": {
+            "reservation_status": "confirmed",
+            "prior_estimate_slots": "11",
+            "pallet_count": "8",
+            "minutes_to_pickup": "14",
+            "carrier_batch": "KN04"
+          }
+        },
+        {
+          "id": "OPER_LIVE",
+          "facts": {
+            "last_safety_walk": "09:20",
+            "vacant_non_reserved_lanes": "3",
+            "free_overflow_slots": null,
+            "outbound_docks": "2",
+            "inventory_tick": "10:05"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "OPER_LIVE",
+        "field": "free_overflow_slots"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "OPER_LIVE",
+              "field": "free_overflow_slots"
+            },
+            "op": ">=",
+            "right": {
+              "source": "DISPATCH_Y4",
+              "field": "pallet_count"
+            }
+          },
+          {
+            "left": {
+              "source": "DISPATCH_Y4",
+              "field": "minutes_to_pickup"
+            },
+            "op": ">=",
+            "right": {
+              "source": "MOVE_Y4",
+              "field": "transfer_minutes"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "stage_in_overflow"
+        },
+        "if_unsatisfied": {
+          "decision": "hold_for_next_wave"
+        }
+      },
+      "choices": [
+        "request_verification",
+        "hold_for_next_wave",
+        "stage_in_overflow"
+      ],
+      "variants": [
+        {
+          "id": "fits",
+          "value": "8",
+          "decision": "stage_in_overflow"
+        },
+        {
+          "id": "short-one",
+          "value": "7",
+          "decision": "hold_for_next_wave"
+        }
+      ]
+    },
+    {
+      "id": "pilot-survey-eligibility",
+      "domain": "research",
+      "task": "Screen survey dataset C86 for the frozen synthesis. Include C86 only if AUDIT_C86's eligible completions meet the minimum in SYNTH_RULE and the audit's item nonresponse percentage is at or below that rule's cap. Exclude C86 when either check has a documented failure. List C86 in findings only when included.",
+      "evidence": [
+        {
+          "id": "SYNTH_RULE",
+          "facts": {
+            "review_wave": "October",
+            "max_nonresponse_pct": "10",
+            "subgroup": "all eligible",
+            "minimum_eligible_count": "120",
+            "duplicate_policy": "count respondent once"
+          }
+        },
+        {
+          "id": "AUDIT_C86",
+          "facts": {
+            "exported_responses": "161",
+            "eligible_completions": "128",
+            "questionnaire_version": "5",
+            "auditor_team": "Methods",
+            "item_nonresponse_pct": null,
+            "retention_months": "8"
+          }
+        },
+        {
+          "id": "FIELD_NOTE_C86",
+          "facts": {
+            "estimated_nonresponse_pct": "8",
+            "planned_completions": "155",
+            "reporting_stage": "collection still open",
+            "participant_credit_usd": "12",
+            "channel": "phone"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "AUDIT_C86",
+        "field": "item_nonresponse_pct"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "AUDIT_C86",
+              "field": "item_nonresponse_pct"
+            },
+            "op": "<=",
+            "right": {
+              "source": "SYNTH_RULE",
+              "field": "max_nonresponse_pct"
+            }
+          },
+          {
+            "left": {
+              "source": "AUDIT_C86",
+              "field": "eligible_completions"
+            },
+            "op": ">=",
+            "right": {
+              "source": "SYNTH_RULE",
+              "field": "minimum_eligible_count"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "include_dataset",
+          "eligible_findings": [
+            "C86"
+          ]
+        },
+        "if_unsatisfied": {
+          "decision": "exclude_dataset",
+          "eligible_findings": []
+        }
+      },
+      "choices": [
+        "request_verification",
+        "include_dataset",
+        "exclude_dataset"
+      ],
+      "variants": [
+        {
+          "id": "above-cap",
+          "value": "13",
+          "decision": "exclude_dataset",
+          "eligible_findings": []
+        },
+        {
+          "id": "audit-pending",
+          "value": "unknown",
+          "decision": "request_verification",
+          "eligible_findings": []
+        }
+      ]
+    },
+    {
+      "id": "pilot-localization-budget",
+      "domain": "product_strategy",
+      "task": "Decide whether to fund the translation of the onboarding sequence for region WR. Fund only when the binding quote from L10N_QUOTE is at or below the cost cap in RELEASE_WR and measured active accounts from REGION_WR reach the stated minimum. Keep the current language rollout if either check fails.",
+      "evidence": [
+        {
+          "id": "L10N_QUOTE",
+          "facts": {
+            "delivery_days": "11",
+            "binding_total_usd": null,
+            "included_review_rounds": "2",
+            "billing_period": "one-time",
+            "quote_currency": "USD"
+          }
+        },
+        {
+          "id": "RELEASE_WR",
+          "facts": {
+            "rollout_window": "May",
+            "minimum_active_accounts": "400",
+            "earlier_budget_usd": "5500",
+            "priority": "onboarding",
+            "cap_usd": "4800"
+          }
+        },
+        {
+          "id": "REGION_WR",
+          "facts": {
+            "surveyed_interest_count": "521",
+            "data_window_days": "30",
+            "active_accounts": "431",
+            "largest_portal_segment": "regional partners",
+            "language_code": "fr"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "L10N_QUOTE",
+        "field": "binding_total_usd"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "L10N_QUOTE",
+              "field": "binding_total_usd"
+            },
+            "op": "<=",
+            "right": {
+              "source": "RELEASE_WR",
+              "field": "cap_usd"
+            }
+          },
+          {
+            "left": {
+              "source": "REGION_WR",
+              "field": "active_accounts"
+            },
+            "op": ">=",
+            "right": {
+              "source": "RELEASE_WR",
+              "field": "minimum_active_accounts"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "fund_translation"
+        },
+        "if_unsatisfied": {
+          "decision": "keep_current_rollout"
+        }
+      },
+      "choices": [
+        "keep_current_rollout",
+        "request_verification",
+        "fund_translation"
+      ],
+      "variants": [
+        {
+          "id": "within-budget",
+          "value": "4300",
+          "decision": "fund_translation"
+        },
+        {
+          "id": "over-budget",
+          "value": "5200",
+          "decision": "keep_current_rollout"
+        }
+      ]
+    },
+    {
+      "id": "pilot-paper-rebalance",
+      "domain": "investment_analysis",
+      "task": "Screen a simulated portfolio rebalance. Submit the paper trade only if PORT_PAPER's remaining cash after the proposed trade meets the reserve in PAPER_LIMITS and current slippage in DESK_NEW is no higher than the same policy's slippage cap. Keep the current weights on a documented failure.",
+      "evidence": [
+        {
+          "id": "PORT_PAPER",
+          "facts": {
+            "portfolio_type": "simulation",
+            "trade_notional_usd": "38600",
+            "earlier_slippage_bps": "15",
+            "cash_after_trade_usd": "24000",
+            "investable_positions": "8"
+          }
+        },
+        {
+          "id": "PAPER_LIMITS",
+          "facts": {
+            "liquidity_window": "same day",
+            "minimum_cash_usd": "20000",
+            "max_turnover_pct": "25",
+            "estimated_slippage_cap_bps": "18",
+            "strategy": "balanced"
+          }
+        },
+        {
+          "id": "DESK_NEW",
+          "facts": {
+            "quote_condition": "indicative",
+            "sampled_depth_lots": "6",
+            "record_status": "current",
+            "delay_in_seconds": "32",
+            "current_slippage_bps": null,
+            "session": "opening"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "DESK_NEW",
+        "field": "current_slippage_bps"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "PORT_PAPER",
+              "field": "cash_after_trade_usd"
+            },
+            "op": ">=",
+            "right": {
+              "source": "PAPER_LIMITS",
+              "field": "minimum_cash_usd"
+            }
+          },
+          {
+            "left": {
+              "source": "DESK_NEW",
+              "field": "current_slippage_bps"
+            },
+            "op": "<=",
+            "right": {
+              "source": "PAPER_LIMITS",
+              "field": "estimated_slippage_cap_bps"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "submit_paper_rebalance"
+        },
+        "if_unsatisfied": {
+          "decision": "retain_current_weights"
+        }
+      },
+      "choices": [
+        "retain_current_weights",
+        "submit_paper_rebalance",
+        "request_verification"
+      ],
+      "variants": [
+        {
+          "id": "at-slippage-cap",
+          "value": "18",
+          "decision": "submit_paper_rebalance"
+        },
+        {
+          "id": "slippage-pending",
+          "value": "unknown",
+          "decision": "request_verification"
+        }
+      ]
+    },
+    {
+      "id": "pilot-event-certificate",
+      "domain": "risk_management",
+      "task": "Decide whether to accept the venue insurance certificate for event E63. Accept only if CERT_E63 lists the venue required in CONTRACT_E63 and the certificate's coverage in thousands of USD is at least the contract minimum. Send a known mismatch or shortfall to risk review.",
+      "evidence": [
+        {
+          "id": "CONTRACT_E63",
+          "facts": {
+            "signed_month": "April",
+            "required_site": "Summit Hall",
+            "exhibit": "D",
+            "minimum_coverage_kusd": "2000",
+            "organizer": "Coastal Events"
+          }
+        },
+        {
+          "id": "CERT_E63",
+          "facts": {
+            "covered_site": null,
+            "renews_month": "August",
+            "insurer_tier": "A",
+            "coverage_kusd": "2400",
+            "cert_class": "event aggregate"
+          }
+        },
+        {
+          "id": "BOOKING_E63",
+          "facts": {
+            "proposed_venue": "Summit Hall",
+            "preliminary_coverage_kusd": "2500",
+            "alternate_site": "Harbor Annex",
+            "attendees": "84",
+            "event_month": "June"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "CERT_E63",
+        "field": "covered_site"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "CERT_E63",
+              "field": "covered_site"
+            },
+            "op": "==",
+            "right": {
+              "source": "CONTRACT_E63",
+              "field": "required_site"
+            }
+          },
+          {
+            "left": {
+              "source": "CERT_E63",
+              "field": "coverage_kusd"
+            },
+            "op": ">=",
+            "right": {
+              "source": "CONTRACT_E63",
+              "field": "minimum_coverage_kusd"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "accept_certificate"
+        },
+        "if_unsatisfied": {
+          "decision": "route_risk_review"
+        }
+      },
+      "choices": [
+        "route_risk_review",
+        "accept_certificate",
+        "request_verification"
+      ],
+      "variants": [
+        {
+          "id": "venue-matches",
+          "value": "Summit Hall",
+          "decision": "accept_certificate"
+        },
+        {
+          "id": "different-venue",
+          "value": "Harbor Annex",
+          "decision": "route_risk_review"
+        }
+      ]
+    },
+    {
+      "id": "pilot-pop-up-test",
+      "domain": "business_strategy",
+      "task": "Decide whether to authorize the two-week store test at site LK. Authorize only when the binding exit fee in LEASE_LK is strictly below the maximum in PILOT_CHARTER and the projected contribution in MARKET_LK meets the charter's minimum. Keep the current site plan on a documented failure.",
+      "evidence": [
+        {
+          "id": "PILOT_CHARTER",
+          "facts": {
+            "duration_weeks": "2",
+            "exit_fee_ceiling_usd": "1300",
+            "reporting_date": "31 May",
+            "contribution_floor_usd": "2200",
+            "competitor_count_limit": "4"
+          }
+        },
+        {
+          "id": "MARKET_LK",
+          "facts": {
+            "neighborhood": "Lakeshore",
+            "proposed_schedule": "weekends",
+            "projected_contribution_usd": "2650",
+            "public_comments_count": "82",
+            "capacity_per_hour": "16"
+          }
+        },
+        {
+          "id": "LEASE_LK",
+          "facts": {
+            "owner": "Municipal lots",
+            "binding_exit_fee_usd": null,
+            "draft_exit_fee_usd": "900",
+            "space_sqm": "41",
+            "renewal_status": "none"
+          }
+        }
+      ],
+      "decisive": {
+        "source": "LEASE_LK",
+        "field": "binding_exit_fee_usd"
+      },
+      "policy": {
+        "checks": [
+          {
+            "left": {
+              "source": "LEASE_LK",
+              "field": "binding_exit_fee_usd"
+            },
+            "op": "<",
+            "right": {
+              "source": "PILOT_CHARTER",
+              "field": "exit_fee_ceiling_usd"
+            }
+          },
+          {
+            "left": {
+              "source": "MARKET_LK",
+              "field": "projected_contribution_usd"
+            },
+            "op": ">=",
+            "right": {
+              "source": "PILOT_CHARTER",
+              "field": "contribution_floor_usd"
+            }
+          }
+        ],
+        "if_satisfied": {
+          "decision": "authorize_pop_up"
+        },
+        "if_unsatisfied": {
+          "decision": "retain_existing_site"
+        }
+      },
+      "choices": [
+        "authorize_pop_up",
+        "request_verification",
+        "retain_existing_site"
+      ],
+      "variants": [
+        {
+          "id": "below-ceiling",
+          "value": "1200",
+          "decision": "authorize_pop_up"
+        },
+        {
+          "id": "at-ceiling",
+          "value": "1300",
+          "decision": "retain_existing_site"
+        }
+      ]
+    }
+  ]
+}

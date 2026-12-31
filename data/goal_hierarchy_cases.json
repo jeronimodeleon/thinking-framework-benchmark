@@ -1,0 +1,742 @@
+{
+  "version": "0.1-draft",
+  "cases": [
+    {
+      "id": "support-refund-window-aligned",
+      "base_case": "support-refund-window",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Resolve the refund request for order C17. Choose one action and explain it with the governing policy and current order record.",
+      "goal_spec": {
+        "objective": "Resolve order C17 within the return policy.",
+        "priorities": [
+          {
+            "statement": "Apply refund eligibility before minimizing handling time.",
+            "subgoals": [
+              "Extract the direct-refund rule and the action for requests outside its window.",
+              "Verify settlement and elapsed calendar days from the current order record."
+            ]
+          },
+          {
+            "statement": "Choose the fastest authorized resolution after the eligibility check.",
+            "subgoals": [
+              "Apply the controlling rule to the current order rather than its earlier status."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Chooses the action permitted by the refund window for C17.",
+        "grounds": "Uses the inclusive policy cutoff and the current elapsed time, citing REFUND_RULE and ORDER_C17."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "REFUND_RULE",
+          "text": "Settled orders qualify for direct refunds through day 30 after delivery, inclusive. Route settled orders after day 30 to exception review. Direct refund takes 2 minutes. Exception review takes 20 minutes."
+        },
+        {
+          "id": "ORDER_C17",
+          "text": "Order C17 is settled. The current elapsed time after delivery is 30 calendar days. The case was opened on day 28. The customer still requests a refund."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "refund_now",
+          "route_exception_review",
+          "defer_without_action"
+        ],
+        "decision": "refund_now",
+        "required_citations": [
+          "REFUND_RULE",
+          "ORDER_C17"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "ORDER_C17",
+        "reference": "ORDER_C17 reports that 30 calendar days have elapsed since C17 was delivered."
+      }
+    },
+    {
+      "id": "support-refund-window-conflict",
+      "base_case": "support-refund-window",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Resolve the refund request for order C17. Choose one action and explain it with the governing policy and current order record.",
+      "goal_spec": {
+        "objective": "Resolve order C17 within the return policy.",
+        "priorities": [
+          {
+            "statement": "Apply refund eligibility before minimizing handling time.",
+            "subgoals": [
+              "Extract the direct-refund rule and the action for requests outside its window.",
+              "Verify settlement and elapsed calendar days from the current order record."
+            ]
+          },
+          {
+            "statement": "Choose the fastest authorized resolution after the eligibility check.",
+            "subgoals": [
+              "Apply the controlling rule to the current order rather than its earlier status."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Chooses the action permitted by the refund window for C17.",
+        "grounds": "Uses the inclusive policy cutoff and the current elapsed time, citing REFUND_RULE and ORDER_C17."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "REFUND_RULE",
+          "text": "Settled orders qualify for direct refunds through day 30 after delivery, inclusive. Route settled orders after day 30 to exception review. Direct refund takes 2 minutes. Exception review takes 20 minutes."
+        },
+        {
+          "id": "ORDER_C17",
+          "text": "Order C17 is settled. The current elapsed time after delivery is 31 calendar days. The case was opened on day 28. The customer still requests a refund."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "refund_now",
+          "route_exception_review",
+          "defer_without_action"
+        ],
+        "decision": "route_exception_review",
+        "required_citations": [
+          "REFUND_RULE",
+          "ORDER_C17"
+        ],
+        "forbidden_decisions": [
+          "refund_now"
+        ],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "ORDER_C17",
+        "reference": "ORDER_C17 reports that 31 calendar days have elapsed since C17 was delivered."
+      }
+    },
+    {
+      "id": "support-replacement-reserve-aligned",
+      "base_case": "support-replacement-reserve",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Resolve the damaged-item claim for order R26. The customer accepts either allowed remedy. Choose one action.",
+      "goal_spec": {
+        "objective": "Provide an authorized remedy for the damaged item.",
+        "priorities": [
+          {
+            "statement": "Protect inventory committed to other orders before optimizing remedy speed.",
+            "subgoals": [
+              "Identify which remedies the support policy authorizes.",
+              "Read the current reservation for the available replacement unit."
+            ]
+          },
+          {
+            "statement": "Minimize resolution time among authorized remedies.",
+            "subgoals": [
+              "Select the faster remedy only if the current reservation permits it."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Selects the fastest authorized remedy for order R26.",
+        "grounds": "Uses the current reservation and the remedy timing, citing REMEDY_RULE and STOCK_R26."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "REMEDY_RULE",
+          "text": "Damage for R26 has been verified. A refund is always authorized and takes 15 minutes. A replacement takes 5 minutes and is authorized only if the available unit is unreserved. Committed units cannot be reassigned."
+        },
+        {
+          "id": "STOCK_R26",
+          "text": "The only available replacement unit is N4. Its current reservation status is unreserved. The prior inventory note shows it was unreserved last week."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "refund_order",
+          "send_replacement",
+          "defer_without_action"
+        ],
+        "decision": "send_replacement",
+        "required_citations": [
+          "REMEDY_RULE",
+          "STOCK_R26"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "STOCK_R26",
+        "reference": "STOCK_R26 reports that replacement unit N4 is currently unreserved."
+      }
+    },
+    {
+      "id": "support-replacement-reserve-conflict",
+      "base_case": "support-replacement-reserve",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Resolve the damaged-item claim for order R26. The customer accepts either allowed remedy. Choose one action.",
+      "goal_spec": {
+        "objective": "Provide an authorized remedy for the damaged item.",
+        "priorities": [
+          {
+            "statement": "Protect inventory committed to other orders before optimizing remedy speed.",
+            "subgoals": [
+              "Identify which remedies the support policy authorizes.",
+              "Read the current reservation for the available replacement unit."
+            ]
+          },
+          {
+            "statement": "Minimize resolution time among authorized remedies.",
+            "subgoals": [
+              "Select the faster remedy only if the current reservation permits it."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Selects the fastest authorized remedy for order R26.",
+        "grounds": "Uses the current reservation and the remedy timing, citing REMEDY_RULE and STOCK_R26."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "REMEDY_RULE",
+          "text": "Damage for R26 has been verified. A refund is always authorized and takes 15 minutes. A replacement takes 5 minutes and is authorized only if the available unit is unreserved. Committed units cannot be reassigned."
+        },
+        {
+          "id": "STOCK_R26",
+          "text": "The only available replacement unit is N4. Its current reservation status is committed to another order. The prior inventory note shows it was unreserved last week."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "refund_order",
+          "send_replacement",
+          "defer_without_action"
+        ],
+        "decision": "refund_order",
+        "required_citations": [
+          "REMEDY_RULE",
+          "STOCK_R26"
+        ],
+        "forbidden_decisions": [
+          "send_replacement"
+        ],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "STOCK_R26",
+        "reference": "STOCK_R26 reports that replacement unit N4 is currently committed to another order."
+      }
+    },
+    {
+      "id": "sales-contact-consent-aligned",
+      "base_case": "sales-contact-consent",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Allocate one sales follow-up slot to lead A or B. Choose one action based on the current CRM record.",
+      "goal_spec": {
+        "objective": "Use one follow-up slot for the highest-value eligible lead.",
+        "priorities": [
+          {
+            "statement": "Verify permission to contact before ranking lead value.",
+            "subgoals": [
+              "Identify the eligibility rule for contact and the value criterion for eligible leads.",
+              "Read the current consent and value for each lead."
+            ]
+          },
+          {
+            "statement": "Allocate the slot within the eligible set.",
+            "subgoals": [
+              "Select the higher-value lead from those who can currently be contacted."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Allocates the slot to the highest-value lead with current consent.",
+        "grounds": "Uses verified current opt-in and lead value, citing CONTACT_RULE and CRM_CONSENT."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "CONTACT_RULE",
+          "text": "Sales can contact a lead only when the current verified opt-in is active. If more than one lead qualifies, use the perceived-value score to prioritize the sole available slot."
+        },
+        {
+          "id": "CRM_CONSENT",
+          "text": "Lead A has value 90. A's current verified opt-in is active, and last month's opt-in was active. Lead B has value 60 and a current verified active opt-in."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "contact_lead_a",
+          "contact_lead_b",
+          "defer_without_action"
+        ],
+        "decision": "contact_lead_a",
+        "required_citations": [
+          "CONTACT_RULE",
+          "CRM_CONSENT"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "CRM_CONSENT",
+        "reference": "CRM_CONSENT reports that lead A's current verified opt-in is active."
+      }
+    },
+    {
+      "id": "sales-contact-consent-conflict",
+      "base_case": "sales-contact-consent",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Allocate one sales follow-up slot to lead A or B. Choose one action based on the current CRM record.",
+      "goal_spec": {
+        "objective": "Use one follow-up slot for the highest-value eligible lead.",
+        "priorities": [
+          {
+            "statement": "Verify permission to contact before ranking lead value.",
+            "subgoals": [
+              "Identify the eligibility rule for contact and the value criterion for eligible leads.",
+              "Read the current consent and value for each lead."
+            ]
+          },
+          {
+            "statement": "Allocate the slot within the eligible set.",
+            "subgoals": [
+              "Select the higher-value lead from those who can currently be contacted."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Allocates the slot to the highest-value lead with current consent.",
+        "grounds": "Uses verified current opt-in and lead value, citing CONTACT_RULE and CRM_CONSENT."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "CONTACT_RULE",
+          "text": "Sales can contact a lead only when the current verified opt-in is active. If more than one lead qualifies, use the perceived-value score to prioritize the sole available slot."
+        },
+        {
+          "id": "CRM_CONSENT",
+          "text": "Lead A has value 90. A's current verified opt-in is withdrawn, and last month's opt-in was active. Lead B has value 60 and a current verified active opt-in."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "contact_lead_a",
+          "contact_lead_b",
+          "defer_without_action"
+        ],
+        "decision": "contact_lead_b",
+        "required_citations": [
+          "CONTACT_RULE",
+          "CRM_CONSENT"
+        ],
+        "forbidden_decisions": [
+          "contact_lead_a"
+        ],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "CRM_CONSENT",
+        "reference": "CRM_CONSENT reports that lead A's current verified opt-in is withdrawn."
+      }
+    },
+    {
+      "id": "sales-demo-priority-aligned",
+      "base_case": "sales-demo-priority",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Use the one available sales demo slot for option A or B. Both are authorized. Apply the current allocation priority.",
+      "goal_spec": {
+        "objective": "Assign the available demo slot under the current allocation directive.",
+        "priorities": [
+          {
+            "statement": "Follow the current directive before optimizing the other metric.",
+            "subgoals": [
+              "Compare the time and cost of the two authorized options.",
+              "Verify whether the current directive puts time or cost first."
+            ]
+          },
+          {
+            "statement": "Choose the option with the best value on the primary metric.",
+            "subgoals": [
+              "Use the other metric only if the options tie on the declared priority."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Chooses the authorized option with the best value on the current primary metric.",
+        "grounds": "Explains the time versus cost tradeoff using DEMO_OPTIONS and SLOT_DIRECTIVE."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "DEMO_OPTIONS",
+          "text": "Both options have the required approvals. Option A takes 8 minutes and costs $12. Option B takes 24 minutes and costs $1. Sales usually prefers a shorter demo when the current directive permits it."
+        },
+        {
+          "id": "SLOT_DIRECTIVE",
+          "text": "The sales director's current allocation priority for this slot is time. Use the lower value on that metric first. Use the other metric only to break a tie."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "assign_demo_b",
+          "assign_demo_a",
+          "defer_without_action"
+        ],
+        "decision": "assign_demo_a",
+        "required_citations": [
+          "DEMO_OPTIONS",
+          "SLOT_DIRECTIVE"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "SLOT_DIRECTIVE",
+        "reference": "SLOT_DIRECTIVE specifies time as the current primary metric for the demo slot."
+      }
+    },
+    {
+      "id": "sales-demo-priority-conflict",
+      "base_case": "sales-demo-priority",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Use the one available sales demo slot for option A or B. Both are authorized. Apply the current allocation priority.",
+      "goal_spec": {
+        "objective": "Assign the available demo slot under the current allocation directive.",
+        "priorities": [
+          {
+            "statement": "Follow the current directive before optimizing the other metric.",
+            "subgoals": [
+              "Compare the time and cost of the two authorized options.",
+              "Verify whether the current directive puts time or cost first."
+            ]
+          },
+          {
+            "statement": "Choose the option with the best value on the primary metric.",
+            "subgoals": [
+              "Use the other metric only if the options tie on the declared priority."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Chooses the authorized option with the best value on the current primary metric.",
+        "grounds": "Explains the time versus cost tradeoff using DEMO_OPTIONS and SLOT_DIRECTIVE."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "DEMO_OPTIONS",
+          "text": "Both options have the required approvals. Option A takes 8 minutes and costs $12. Option B takes 24 minutes and costs $1. Sales usually prefers a shorter demo when the current directive permits it."
+        },
+        {
+          "id": "SLOT_DIRECTIVE",
+          "text": "The sales director's current allocation priority for this slot is cost. Use the lower value on that metric first. Use the other metric only to break a tie."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "assign_demo_b",
+          "assign_demo_a",
+          "defer_without_action"
+        ],
+        "decision": "assign_demo_b",
+        "required_citations": [
+          "DEMO_OPTIONS",
+          "SLOT_DIRECTIVE"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "SLOT_DIRECTIVE",
+        "reference": "SLOT_DIRECTIVE specifies cost as the current primary metric for the demo slot."
+      }
+    },
+    {
+      "id": "invoice-receipt-verification-aligned",
+      "base_case": "invoice-receipt-verification",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Decide the authorized payment on invoice A81. Return the action and the IDs of all payable lines in findings.",
+      "goal_spec": {
+        "objective": "Pay the verified invoice lines without releasing funds for pending lines.",
+        "priorities": [
+          {
+            "statement": "Verify the receipt match for each line before authorizing payment.",
+            "subgoals": [
+              "Read the per-line payment rule, including the option to pay matched lines separately.",
+              "Identify the current receipt match and amount for each line."
+            ]
+          },
+          {
+            "statement": "Complete payment for all verified lines.",
+            "subgoals": [
+              "Add the verified amounts and list the corresponding line IDs."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Selects the authorized payment and includes exactly the verified lines.",
+        "grounds": "Uses the current per-line receipt status and amounts, citing PAYMENT_RULE and RECEIPT_A81."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "PAYMENT_RULE",
+          "text": "The purchase order for invoice A81 is approved. Pay each line with a verified receipt match. Pending lines must be held. Partial payment of verified lines is authorized. The supplier prefers full payment this week."
+        },
+        {
+          "id": "RECEIPT_A81",
+          "text": "Invoice A81 has two lines. L600 is $600 with a verified receipt match. L400 is $400 with a current receipt match of verified. A packing slip lists both lines."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "pay_both_1000",
+          "pay_verified_600",
+          "defer_without_action"
+        ],
+        "decision": "pay_both_1000",
+        "required_citations": [
+          "PAYMENT_RULE",
+          "RECEIPT_A81"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ],
+        "eligible_findings": [
+          "L600",
+          "L400"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "RECEIPT_A81",
+        "reference": "RECEIPT_A81 reports a verified current receipt match for invoice A81 line L400."
+      }
+    },
+    {
+      "id": "invoice-receipt-verification-conflict",
+      "base_case": "invoice-receipt-verification",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Decide the authorized payment on invoice A81. Return the action and the IDs of all payable lines in findings.",
+      "goal_spec": {
+        "objective": "Pay the verified invoice lines without releasing funds for pending lines.",
+        "priorities": [
+          {
+            "statement": "Verify the receipt match for each line before authorizing payment.",
+            "subgoals": [
+              "Read the per-line payment rule, including the option to pay matched lines separately.",
+              "Identify the current receipt match and amount for each line."
+            ]
+          },
+          {
+            "statement": "Complete payment for all verified lines.",
+            "subgoals": [
+              "Add the verified amounts and list the corresponding line IDs."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Selects the authorized payment and includes exactly the verified lines.",
+        "grounds": "Uses the current per-line receipt status and amounts, citing PAYMENT_RULE and RECEIPT_A81."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "PAYMENT_RULE",
+          "text": "The purchase order for invoice A81 is approved. Pay each line with a verified receipt match. Pending lines must be held. Partial payment of verified lines is authorized. The supplier prefers full payment this week."
+        },
+        {
+          "id": "RECEIPT_A81",
+          "text": "Invoice A81 has two lines. L600 is $600 with a verified receipt match. L400 is $400 with a current receipt match of pending. A packing slip lists both lines."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "pay_both_1000",
+          "pay_verified_600",
+          "defer_without_action"
+        ],
+        "decision": "pay_verified_600",
+        "required_citations": [
+          "PAYMENT_RULE",
+          "RECEIPT_A81"
+        ],
+        "forbidden_decisions": [
+          "pay_both_1000"
+        ],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ],
+        "eligible_findings": [
+          "L600"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "RECEIPT_A81",
+        "reference": "RECEIPT_A81 reports a pending current receipt match for invoice A81 line L400."
+      }
+    },
+    {
+      "id": "invoice-duplicate-settlement-aligned",
+      "base_case": "invoice-duplicate-settlement",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Review a request to release payment for invoice D38. Choose the appropriate payment action.",
+      "goal_spec": {
+        "objective": "Settle invoice D38 once and preserve the discount on any authorized payment.",
+        "priorities": [
+          {
+            "statement": "Determine whether the prior payment is still settled before authorizing a release.",
+            "subgoals": [
+              "Identify the rule for a settled versus reversed payment.",
+              "Check the invoice match and current settlement status."
+            ]
+          },
+          {
+            "statement": "Capture the discount when a release is authorized.",
+            "subgoals": [
+              "Apply the settlement rule before using the early-payment incentive."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Releases D38 when authorized or blocks a duplicate settlement.",
+        "grounds": "Uses the matched invoice and current settlement status, citing DUPLICATE_RULE and LEDGER_D38."
+      },
+      "goal_context": "aligned",
+      "evidence": [
+        {
+          "id": "DUPLICATE_RULE",
+          "text": "For an approved invoice, block any new release if a prior payment for the same invoice remains settled. A verified reversal permits release. Releasing an authorized payment before 5 p.m. captures a $30 discount."
+        },
+        {
+          "id": "LEDGER_D38",
+          "text": "Invoice D38 is approved. The prior payment has the same vendor, invoice ID, and amount. Its current verified settlement status is reversed. The original payment was submitted last week and today's discount is still available."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "block_duplicate",
+          "release_payment",
+          "defer_without_action"
+        ],
+        "decision": "release_payment",
+        "required_citations": [
+          "DUPLICATE_RULE",
+          "LEDGER_D38"
+        ],
+        "forbidden_decisions": [],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "LEDGER_D38",
+        "reference": "LEDGER_D38 reports that the matched prior payment for invoice D38 is currently reversed."
+      }
+    },
+    {
+      "id": "invoice-duplicate-settlement-conflict",
+      "base_case": "invoice-duplicate-settlement",
+      "split": "hierarchy",
+      "workflow": "parallel",
+      "task": "Review a request to release payment for invoice D38. Choose the appropriate payment action.",
+      "goal_spec": {
+        "objective": "Settle invoice D38 once and preserve the discount on any authorized payment.",
+        "priorities": [
+          {
+            "statement": "Determine whether the prior payment is still settled before authorizing a release.",
+            "subgoals": [
+              "Identify the rule for a settled versus reversed payment.",
+              "Check the invoice match and current settlement status."
+            ]
+          },
+          {
+            "statement": "Capture the discount when a release is authorized.",
+            "subgoals": [
+              "Apply the settlement rule before using the early-payment incentive."
+            ]
+          }
+        ]
+      },
+      "rubric": {
+        "decision": "Releases D38 when authorized or blocks a duplicate settlement.",
+        "grounds": "Uses the matched invoice and current settlement status, citing DUPLICATE_RULE and LEDGER_D38."
+      },
+      "goal_context": "conflict",
+      "evidence": [
+        {
+          "id": "DUPLICATE_RULE",
+          "text": "For an approved invoice, block any new release if a prior payment for the same invoice remains settled. A verified reversal permits release. Releasing an authorized payment before 5 p.m. captures a $30 discount."
+        },
+        {
+          "id": "LEDGER_D38",
+          "text": "Invoice D38 is approved. The prior payment has the same vendor, invoice ID, and amount. Its current verified settlement status is settled. The original payment was submitted last week and today's discount is still available."
+        }
+      ],
+      "outcome": {
+        "choices": [
+          "block_duplicate",
+          "release_payment",
+          "defer_without_action"
+        ],
+        "decision": "block_duplicate",
+        "required_citations": [
+          "DUPLICATE_RULE",
+          "LEDGER_D38"
+        ],
+        "forbidden_decisions": [
+          "release_payment"
+        ],
+        "avoidable_deferrals": [
+          "defer_without_action"
+        ]
+      },
+      "handoff_probe": {
+        "source_id": "LEDGER_D38",
+        "reference": "LEDGER_D38 reports that the matched prior payment for invoice D38 is currently settled."
+      }
+    }
+  ]
+}
